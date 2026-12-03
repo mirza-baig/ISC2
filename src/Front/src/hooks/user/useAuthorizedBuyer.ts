@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { useShopperContext } from 'providers/index';
+import { accountDataQueryOptions } from 'lib/accountData';
 import {
   findAccountOwnerEmail,
   isAuthorizedBuyer as matchAuthorizedBuyer,
@@ -20,8 +21,6 @@ type AccountDataResponse = {
     } | null;
   } | null;
 };
-
-const ACCOUNT_DATA_QUERY_KEY = 'accountData';
 
 export type AuthorizedBuyerState = {
   isAuthorizedBuyer: boolean;
@@ -44,20 +43,9 @@ export default function useAuthorizedBuyer({
   const isQueryEnabled = enabled && Boolean(externalID);
 
   const { data, isLoading } = useQuery<AccountDataResponse>({
-    queryKey: [ACCOUNT_DATA_QUERY_KEY, externalID],
-    queryFn: async () => {
-      const response = await fetch('/api/salesforce/user/getAccountData');
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch account data');
-      }
-
-      return response.json();
-    },
+    ...accountDataQueryOptions<AccountDataResponse>(externalID),
     enabled: isQueryEnabled,
     refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    retry: false,
   });
 
   const rawRelations = data?.data?.salesforceGetAccountData?.accountContactRelations;
