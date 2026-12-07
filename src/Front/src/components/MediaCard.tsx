@@ -17,6 +17,7 @@ const MediaCard = ({ fields }: MediaCard) => (
         thumbnail={fields?.thumbnail}
         videoId={fields?.videoYouTubeId}
         headline={fields?.headline}
+        videoDescription={fields?.videoCaption}
         withGradient
       />
     </div>

@@ -3,6 +3,7 @@ import { getGraphQLResult } from 'utils/graphQLFunctions';
 import { SEARCH_SETTINGS_QUERY_FOR_INSIGHT_LISTING } from 'queries/searchSettings';
 import { AlgoliaSettingsForInsightListing } from 'src/types';
 import { getServerAlgoliaCredentials } from 'lib/algolia/credentials';
+import { resolveInsightFetchCount } from 'components/DynamicRelatedInsights/relatedInsightRows';
 
 export type AlgoliaInsightResult = {
   objectID: string;
@@ -18,7 +19,10 @@ export type AlgoliaInsightResult = {
   };
 };
 
-export async function fetchInsightsFromAlgolia(searchTag: string): Promise<AlgoliaInsightResult[]> {
+export async function fetchInsightsFromAlgolia(
+  searchTag: string,
+  hitsPerPage = resolveInsightFetchCount(undefined)
+): Promise<AlgoliaInsightResult[]> {
   const startTime = Date.now();
 
   try {
@@ -50,7 +54,7 @@ export async function fetchInsightsFromAlgolia(searchTag: string): Promise<Algol
     const algoliaStartTime = Date.now();
 
     const searchResult = await index.search('', {
-      hitsPerPage: 4,
+      hitsPerPage,
       facetFilters: [`topics:${searchTag}`],
       attributesToRetrieve: ['articleTitle', 'createdDate', 'url', 'thumbnailImage', 'genericType'],
     });

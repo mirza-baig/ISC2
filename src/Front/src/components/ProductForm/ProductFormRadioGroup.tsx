@@ -30,6 +30,7 @@ interface ProductFormRadioGroupFields {
     isValid: boolean;
     isValidationMode: boolean;
     isTrainingOnlyMode?: boolean;
+    hideDisabledBundles?: boolean;
     formLabels: { [key: string]: string };
     peaceOfMindTermsModalContent?: ProductFormModalLabelsType;
     alwaysShowPrice?: boolean;
@@ -47,6 +48,7 @@ const ProductFormRadioGroup = ({ fields }: ProductFormRadioGroupFields) => {
     isValid,
     isValidationMode,
     isTrainingOnlyMode,
+    hideDisabledBundles,
     formLabels,
     peaceOfMindTermsModalContent,
     alwaysShowPrice,
@@ -93,7 +95,11 @@ const ProductFormRadioGroup = ({ fields }: ProductFormRadioGroupFields) => {
       return [];
     }
 
-    return bundleOptions.map((item) => ({
+    const visibleBundles = hideDisabledBundles
+      ? bundleOptions.filter((item) => !item.disabled)
+      : bundleOptions;
+
+    return visibleBundles.map((item) => ({
       label: item.copyName || item.title,
       value: item.sku,
       productMessage: item.productMessage,
@@ -102,7 +108,7 @@ const ProductFormRadioGroup = ({ fields }: ProductFormRadioGroupFields) => {
         productPrices?.[item.sku]?.[priceRoleKey]?.discounted?.value ||
         productPrices?.[item.sku]?.[priceRoleKey]?.value,
     }));
-  }, [name, bundleOptions, productPrices, priceRoleKey, allocationId]);
+  }, [name, bundleOptions, productPrices, priceRoleKey, allocationId, hideDisabledBundles]);
 
   const selectOptions = useMemo(() => {
     if (name === FormFields.PurchaseOptions.key) {
@@ -163,6 +169,9 @@ const ProductFormRadioGroup = ({ fields }: ProductFormRadioGroupFields) => {
   }, [name, fields?.values, selectOptions]);
 
   useEffect(() => {
+    if (selectedProduct?.[name]?.data?.value === 'selectProducts') {
+      return;
+    }
     const optionsWithLabel = radioOptions.filter(
       (option) => option.label !== null && option.value !== 'selectProducts'
     );

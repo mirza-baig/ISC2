@@ -3,6 +3,7 @@ import { SitecorePageProps } from 'lib/page-props';
 import { Plugin } from '..';
 import { LayoutServiceData, ComponentRendering } from '@sitecore-jss/sitecore-jss-nextjs';
 import { AlgoliaInsightResult } from 'utils/algoliaInsights';
+import { resolveInsightFetchCount } from 'components/DynamicRelatedInsights/relatedInsightRows';
 
 type AlgoliaField = AlgoliaInsightResult & {
   _highlightResult?: {
@@ -20,8 +21,8 @@ interface ComponentWithPlaceholders extends ComponentRendering {
 
 function extractComponentsWithSearchTags(
   layoutData: LayoutServiceData
-): Array<{ uid: string; searchTag: string }> {
-  const components: Array<{ uid: string; searchTag: string }> = [];
+): Array<{ uid: string; searchTag: string; fetchCount: number }> {
+  const components: Array<{ uid: string; searchTag: string; fetchCount: number }> = [];
 
   function traverseComponents(componentList: ComponentRendering[]) {
     if (!Array.isArray(componentList)) return;
@@ -37,9 +38,14 @@ function extractComponentsWithSearchTags(
         const primaryTag = primaryTagFieldValue?.value;
         const topicTag = topicsField?.fields?.name?.value;
         const searchTag = primaryTag || topicTag;
+        const rowsField = component.fields?.numberOfRows as { value?: unknown };
 
         if (searchTag && component.uid) {
-          components.push({ uid: component.uid, searchTag });
+          components.push({
+            uid: component.uid,
+            searchTag,
+            fetchCount: resolveInsightFetchCount(rowsField?.value),
+          });
         }
       }
 
@@ -56,7 +62,11 @@ function extractComponentsWithSearchTags(
         const searchTag = primaryTag || firstArticleTag;
 
         if (searchTag && component.uid) {
-          components.push({ uid: component.uid, searchTag });
+          components.push({
+            uid: component.uid,
+            searchTag,
+            fetchCount: resolveInsightFetchCount(undefined),
+          });
         }
       }
 
@@ -81,14 +91,14 @@ function extractComponentsWithSearchTags(
   return components;
 }
 
-async function fetchAlgoliaResults(searchTag: string): Promise<AlgoliaField[]> {
+async function fetchAlgoliaResults(searchTag: string, fetchCount: number): Promise<AlgoliaField[]> {
   const fetchStartTime = Date.now();
 
   try {
     console.log(`[INSIGHTS-FETCH] Fetching insights for tag: "${searchTag}"`);
 
     const baseUrl = process.env.PUBLIC_URL || '';
-    const response = await fetch(`${baseUrl}/api/insights/${searchTag}`);
+    const response = await fetch(`${baseUrl}/api/insights/${searchTag}?limit=${fetchCount}`);
 
     if (!response.ok) {
       throw new Error(`API returned ${response.status}: ${response.statusText}`);
@@ -147,11 +157,15 @@ class RelatedInsightsPlugin implements Plugin {
 
     const searchTagsMap = new Map<string, AlgoliaField[]>();
 
-    const uniqueSearchTags = [...new Set(components.map((c) => c.searchTag))];
+    const fetchCountByTag = new Map<string, number>();
+
+    components.forEach(({ searchTag, fetchCount }) => {
+      fetchCountByTag.set(searchTag, Math.max(fetchCountByTag.get(searchTag) ?? 0, fetchCount));
+    });
 
     await Promise.all(
-      uniqueSearchTags.map(async (searchTag) => {
-        const hits = await fetchAlgoliaResults(searchTag);
+      [...fetchCountByTag.entries()].map(async ([searchTag, fetchCount]) => {
+        const hits = await fetchAlgoliaResults(searchTag, fetchCount);
         searchTagsMap.set(searchTag, hits);
       })
     );

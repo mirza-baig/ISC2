@@ -67,7 +67,12 @@ const Masthead = ({ fields }: MastheadProps) => {
       {(hasImage || hasVideo) && (
         <div className="aspect-4/3 md:aspect-square md:w-594 relative">
           {hasVideo ? (
-            <Media videoId={fields.videoYouTubeId} thumbnail={fields.image ?? ''} />
+            <Media
+              videoId={fields.videoYouTubeId}
+              thumbnail={fields.image ?? ''}
+              videoTitle={fields.headline}
+              videoDescription={fields.description}
+            />
           ) : (
             <Image field={fields.image} className="absolute w-full h-full object-cover" />
           )}

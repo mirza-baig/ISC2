@@ -6,6 +6,7 @@ import { useFeatureFlag } from 'providers/featureFlags';
 import {
   addComputedFieldsToLineItems,
   calculateDiscount,
+  CurrencyCodes,
   getServiceLayerAPI,
   getVariantAttributes,
   isDonationItem,
@@ -39,6 +40,7 @@ type AddToCartProps = {
   externalPrice?: Money;
   /** Currency rebuilds are not new purchases. */
   skipAnalytics?: boolean;
+  currency?: CurrencyCodes;
 };
 
 const getActions = ({ items, quantity, externalPrice }: AddToCartProps, currency: string) =>
@@ -180,7 +182,7 @@ export default function useAddToCart(callbacks?: MutationCallbacks) {
             cartId: userCartId,
             country: userCountry,
             actions: [
-              ...getActions(payload, currencyCode),
+              ...getActions(payload, payload.currency ?? currencyCode),
               ...(isB2BFeatureEnabled ? [] : clearPrepaidDiscountActions(userCartId)),
             ],
             ...(isB2BFeatureEnabled ? clearPaymentTypeSelection(userCartId) : {}),
@@ -256,7 +258,7 @@ export default function useAddToCart(callbacks?: MutationCallbacks) {
           variables: {
             cartId: newCartId,
             country: userCountry,
-            actions: getActions(payload, currencyCode),
+            actions: getActions(payload, payload.currency ?? currencyCode),
             authorizedBuyerPricingVoucher,
           },
         });
@@ -319,7 +321,7 @@ export default function useAddToCart(callbacks?: MutationCallbacks) {
         track({
           event: ANALYTICS_EVENTS.ADD_TO_CART,
           ecommerce: {
-            currency: currencyCode,
+            currency: variables.currency ?? currencyCode,
             value: parsePriceFromMoney(
               lineItem.price.discounted?.value || lineItem.price.value,
               lineItem.quantity

@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useB2BCartAccess, useCartPreload } from 'hooks/index';
 import { useModal } from 'providers/index';
 import { GenericModal } from 'ui/index';
+import { clearCartSkuFromUrl, ROUTER_WRITE_SETTLE_MS } from 'utils/cartSkuUrl';
 
 import { useB2BCartLabels } from './B2BPrivateClassContext';
-import { filterRawQueryParts } from './b2bQueryString';
 
 /**
  * `?cart-sku=` link pre-fill for the B2B PLP (CART-3).
@@ -32,54 +32,6 @@ import { filterRawQueryParts } from './b2bQueryString';
  *
  * Renders no markup of its own.
  */
-
-/**
- * Drops every `cart-sku` param from a query string, leaving the rest of it **byte for byte** as it
- * was.
- *
- * Hence the hand-rolled split rather than `URLSearchParams.delete` + `toString()`: re-serialising
- * would re-encode the facet params this page deliberately writes in readable form (spaces as
- * dashes, legal characters left literal — see `b2bUrlValueEncoder` in SearchWrapper), turning a
- * shareable `?certification=CISSP&region=emea01` into percent-escape noise on the way past.
- */
-const withoutCartSkuParams = (search: string): string =>
-  filterRawQueryParts(search, (key) => key !== 'cart-sku').join('&');
-
-/**
- * Rewrites the address bar without its `cart-sku` params, or does nothing if there are none.
- *
- * `replaceState`, not `push`: consuming a pre-fill link is not a navigation the back button should
- * undo — the same reason the `?sort=` / `?price=` writes in SearchWrapper use it. It also leaves
- * InstantSearch undisturbed: the history router only reacts to `popstate`, which `replaceState`
- * does not raise.
- */
-const clearCartSkuFromUrl = (): void => {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  const { origin, pathname, search, hash } = window.location;
-  const nextQuery = withoutCartSkuParams(search);
-  if (nextQuery === search.replace(/^\?/, '')) {
-    return;
-  }
-  window.history.replaceState(
-    window.history.state,
-    '',
-    `${origin}${pathname}${nextQuery ? `?${nextQuery}` : ''}${hash}`
-  );
-};
-
-/**
- * How long after the first clear to repeat it, in ms.
- *
- * InstantSearch's history router builds its URL the moment the search state changes but writes it
- * `writeDelay` milliseconds later — 400 by default, which is what this page's `historyRouter` uses.
- * That URL is composed from the location as it was when the state changed, so a write already in
- * flight when the pre-fill settles would put the param straight back. Repeating the clear just past
- * that window is deterministic (a write queued before the clear always lands before the repeat) and
- * costs one no-op call in the normal case.
- */
-const ROUTER_WRITE_SETTLE_MS = 500;
 
 interface B2BPlpCartPreloadProps {
   /**

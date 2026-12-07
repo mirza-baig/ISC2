@@ -24,7 +24,6 @@ export const maskPaymentIdentifier = (
 export const normalizePaymentMethod = (value: string) => value.toLowerCase().replace(/[^a-z]/g, '');
 
 const BUSINESS_PAYMENT_METHOD_ALIASES: Record<string, BUSINESS_PAYMENT_METHODS> = {
-  card: BUSINESS_PAYMENT_METHODS.PREAPPROVED_CREDIT,
   preapprovedcredit: BUSINESS_PAYMENT_METHODS.PREAPPROVED_CREDIT,
   preapprovedcreditpayment: BUSINESS_PAYMENT_METHODS.PREAPPROVED_CREDIT,
   credit: BUSINESS_PAYMENT_METHODS.PREAPPROVED_CREDIT,

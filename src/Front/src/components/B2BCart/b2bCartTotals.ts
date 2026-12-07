@@ -1,5 +1,29 @@
 export const DEFAULT_FRACTION_DIGITS = 2;
 
+export const ensureTwoDecimalMoney = (display: string): string => {
+  const match = display.match(/^(\D*)(-?\d[\d,]*(?:\.\d+)?)/);
+
+  if (!match) {
+    return display;
+  }
+
+  const amount = parseFloat(match[2].replace(/,/g, ''));
+
+  if (!Number.isFinite(amount)) {
+    return display;
+  }
+
+  const fixed = Math.abs(amount).toFixed(DEFAULT_FRACTION_DIGITS);
+  const formatted = match[2].includes(',')
+    ? Number(fixed).toLocaleString('en-US', {
+        minimumFractionDigits: DEFAULT_FRACTION_DIGITS,
+        maximumFractionDigits: DEFAULT_FRACTION_DIGITS,
+      })
+    : fixed;
+
+  return `${match[1]}${amount < 0 ? '-' : ''}${formatted}`;
+};
+
 export type B2BCartTotalsInput = {
   isCpq: boolean;
   symbol: string;
@@ -29,10 +53,12 @@ export const buildB2BCartTotals = ({
   taxesTbdLabel,
 }: B2BCartTotalsInput): B2BCartTotals => {
   if (!isCpq) {
+    const display = ensureTwoDecimalMoney(selfServeTotalDisplay);
+
     return {
-      subtotalDisplay: selfServeTotalDisplay,
+      subtotalDisplay: display,
       taxesDisplay: taxesTbdLabel,
-      totalDisplay: selfServeTotalDisplay,
+      totalDisplay: display,
       showTaxNote: true,
     };
   }

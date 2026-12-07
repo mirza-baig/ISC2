@@ -238,7 +238,10 @@ const PaymentInformation = ({ fields }: PaymentInformationProps) => {
         setCurrencyCode(CurrencyCodes.USD);
       }
 
-      addToCart({ items: [{ sku: subscription?.sku }] });
+      addToCart({
+        items: [{ sku: subscription?.sku }],
+        currency: isPastDue ? CurrencyCodes.USD : undefined,
+      });
 
       if (isPastDue) {
         router.replace('/Cart');

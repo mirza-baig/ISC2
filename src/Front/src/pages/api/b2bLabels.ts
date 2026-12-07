@@ -105,9 +105,6 @@ const b2bLabels = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     res.setHeader('Content-Type', 'application/json');
-    // Browser-only, like /api/algoliaSettings: a shared (CDN) cache would serve this route without
-    // running its x-api-key check.
-    res.setHeader('Cache-Control', 'private, max-age=300');
     res.status(200).json(groups);
   } catch (error) {
     // Non-fatal: components fall back to their built-in defaults when groups are empty.

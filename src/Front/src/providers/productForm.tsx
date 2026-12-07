@@ -693,7 +693,9 @@ const ProductFormProvider: React.FC<ProductFormProviderProps> = ({ rendering, ch
 
         const bundlePdpArray = [
           {
-            label: formLabels?.[FormAdditionalData.SelectProducts.key],
+            label:
+              formLabels?.[FormAdditionalData.SelectProducts.key] ||
+              FormAdditionalData.SelectProducts.label,
             value: FormAdditionalData.SelectProducts.key,
             ...(isBundlePdpOptions && {
               addOn: data, // addOn represens multiple variant selection (the checkboxes fields in pdp form)

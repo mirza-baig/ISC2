@@ -2,6 +2,7 @@ import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 
 import { BusinessReceiptData, BusinessReceiptLabels } from 'types/index';
 import { BUSINESS_RECEIPT_DEFAULT_LABELS } from 'constants/index';
+import { splitReceiptValue } from 'utils/index';
 
 import { BusinessReceiptLogo } from './BusinessReceiptLogo';
 
@@ -59,7 +60,8 @@ const styles = StyleSheet.create({
   detailRow: { flexDirection: 'row', marginBottom: 2 },
 
   detailLabel: { width: 120, color: COLORS.muted },
-  detailValue: { flex: 1, color: COLORS.ink },
+  detailValue: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  detailValuePart: { color: COLORS.ink },
   /** Standalone lines in Bill To: `detailValue` carries flex:1 and collapses here. */
   billToOrganization: { color: COLORS.ink, marginBottom: 1 },
 
@@ -129,7 +131,13 @@ const NO_VALUE = '—';
 const DetailRow = ({ label, value }: DetailRowProps) => (
   <View style={styles.detailRow}>
     <Text style={styles.detailLabel}>{label}</Text>
-    <Text style={styles.detailValue}>{value || NO_VALUE}</Text>
+    <View style={styles.detailValue}>
+      {splitReceiptValue(value || NO_VALUE).map((part, index) => (
+        <Text key={index} style={styles.detailValuePart}>
+          {part}
+        </Text>
+      ))}
+    </View>
   </View>
 );
 

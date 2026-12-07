@@ -1,7 +1,7 @@
 import { useId, useMemo } from 'react';
 import Select from 'react-select';
 
-import { useUserSession, useHeaderNavigation } from 'providers/index';
+import { useCart, useUserSession, useHeaderNavigation } from 'providers/index';
 import { useFeatureFlag } from 'providers/featureFlags';
 import {
   CAD_CURRENCY_FEATURE_FLAG,
@@ -36,9 +36,10 @@ export default function CurrencyDropdown({
   const { track } = useAnalyticsTracking();
   const { isCurrencyBannerOnPage } = useHeaderNavigation();
   const currencyDropdownUniqueId = useId();
+  const { isLateAmfInCart: isCurrencyLocked } = useCart();
 
   const changeCurrency = (e: { label: string; value: CurrencyCodes }) => {
-    if (e.value !== currencyCode) {
+    if (!isCurrencyLocked && e.value !== currencyCode) {
       const shouldConfirmAction = confirmationEnabled && isCurrencyBannerOnPage;
       const setFn = shouldConfirmAction ? setPendingCurrencyCode : setCurrencyCode;
       track({
@@ -69,9 +70,10 @@ export default function CurrencyDropdown({
   }
 
   return (
-    <div className="cursor-pointer">
+    <div className={isCurrencyLocked ? 'cursor-not-allowed' : 'cursor-pointer'}>
       <Select
         instanceId={currencyDropdownUniqueId}
+        isDisabled={isCurrencyLocked}
         aria-label="Use arrow and enter keys to select your currency"
         openMenuOnFocus
         tabSelectsValue={false}

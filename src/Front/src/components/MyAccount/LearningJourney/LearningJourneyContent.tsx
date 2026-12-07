@@ -4,7 +4,11 @@ import { LeaningJourneyLabels } from './LearningJourney';
 import { useCallback, useMemo } from 'react';
 import { useLineItems } from 'providers/index';
 import { useFeatureFlag } from 'providers/featureFlags';
-import { formatDate } from 'utils/index';
+import {
+  formatDate,
+  getActiveSpecialAccommodations,
+  isExamEndAfterSpecialAccommodationExpiration,
+} from 'utils/index';
 import { EXAM_VALUE } from './LearningJourneyFilters';
 import useGetAlgoliaSitecoreData from 'hooks/useGetAlgoliaSitecoreData';
 import { useValidateEnrollmentAccess } from 'hooks/index';
@@ -15,6 +19,13 @@ interface LeaningJourneyProps {
     labels: LeaningJourneyLabels;
   };
 }
+
+const SA_EXPIRATION_WARNING_DEFAULTS = {
+  text: 'Exam availability may be limited based on Special Accommodation eligibility, please',
+  linkText: 'contact us',
+  linkUrl: '/contact-us',
+  linkPostText: 'to renew your special accommodation.',
+};
 
 const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
   const { elements, labels } = fields;
@@ -35,7 +46,7 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
   const getLabelsForProduct = useCallback(
     (learningJourneyElement: LearningJourneyElement) => {
       const productLabels = [];
-      const { productInfo, productType, specialAccommodations } = learningJourneyElement;
+      const { productInfo, productType } = learningJourneyElement;
 
       if (productInfo.description) {
         productLabels.push({ content: productInfo.description });
@@ -71,9 +82,7 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
       }
 
       if (specialAccommodationsEnabled && productType === EXAM_VALUE) {
-        const activeSAs = (specialAccommodations ?? []).filter(
-          (sa) => sa.status.toLowerCase() === 'active'
-        );
+        const activeSAs = getActiveSpecialAccommodations(learningJourneyElement);
 
         activeSAs.forEach((sa) => {
           productLabels.push({
@@ -97,9 +106,10 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
       productStatus: LearningJourneyElement['productStatus'],
       productType: string,
       elementIndex: number,
-      specialAccommodations: LearningJourneyElement['specialAccommodations'],
-      error: LearningJourneyElement['error']
+      element: LearningJourneyElement
     ) => {
+      const { specialAccommodations, error } = element;
+
       if (!productStatus) {
         return null;
       }
@@ -121,8 +131,8 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
           productType === EXAM_VALUE &&
           specialAccommodations?.length
         ) {
-          const requiresCallToSchedule = specialAccommodations.some(
-            (sa) => sa.status.toLowerCase() === 'active' && !sa.unrestrictedWhenPreApproved
+          const requiresCallToSchedule = getActiveSpecialAccommodations(element).some(
+            (sa) => !sa.unrestrictedWhenPreApproved
           );
 
           if (requiresCallToSchedule) {
@@ -153,11 +163,25 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
           };
         }
 
+        const showSaExpirationWarning =
+          specialAccommodationsEnabled &&
+          productType === EXAM_VALUE &&
+          isExamEndAfterSpecialAccommodationExpiration(element);
+
         return {
           type: 'button',
           label: productStatus.label,
           href: productStatus.href,
           disabled: false,
+          ...(showSaExpirationWarning && {
+            supportingText: labels.saExpirationWarningText || SA_EXPIRATION_WARNING_DEFAULTS.text,
+            supportingLinkHref:
+              labels.saExpirationWarningLinkUrl || SA_EXPIRATION_WARNING_DEFAULTS.linkUrl,
+            supportingLinkLabel:
+              labels.saExpirationWarningLinkText || SA_EXPIRATION_WARNING_DEFAULTS.linkText,
+            supportingLinkPostText:
+              labels.saExpirationWarningLinkPostText || SA_EXPIRATION_WARNING_DEFAULTS.linkPostText,
+          }),
         };
       }
 
@@ -206,8 +230,7 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
   const cardsContent = useMemo(
     () =>
       elements.map((learningJourneyElement, index) => {
-        const { productInfo, productStatus, productType, specialAccommodations, error } =
-          learningJourneyElement;
+        const { productInfo, productStatus, productType } = learningJourneyElement;
         const productImage = algoliaBulkData?.find(
           (product) => product.objectID === productInfo.key
         );
@@ -215,7 +238,7 @@ const LearningJourneyContent = ({ fields }: LeaningJourneyProps) => {
         return {
           name: productInfo.name,
           labels: getLabelsForProduct(learningJourneyElement),
-          cta: getCtaForProduct(productStatus, productType, index, specialAccommodations, error),
+          cta: getCtaForProduct(productStatus, productType, index, learningJourneyElement),
           image: {
             src: productImage?.thumbnailImage,
             alt: productInfo.name,

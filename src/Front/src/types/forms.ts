@@ -63,7 +63,7 @@ export const FormAdditionalData = {
   ClassesDetails: { key: 'classesDetails' },
   NoOptions: { key: 'noOptions' },
   ChangeSchedule: { key: 'changeSchedule' },
-  SelectProducts: { key: 'selectProducts' },
+  SelectProducts: { label: 'Select Course(s)', key: 'selectProducts' },
   ProductFetchError: { key: 'productFetchError' },
   ConfirmOptionsCta: { key: 'confirmOptionsCta' },
 };

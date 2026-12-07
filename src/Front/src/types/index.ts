@@ -591,6 +591,7 @@ export interface RouteFields {
   noIndex?: Field<boolean>;
   noFollow?: Field<boolean>;
   enableInPageNavigation: Field<boolean>;
+  b2bAccount?: Field<boolean>;
   membersOnly?: Field<boolean>;
   candidateOnly?: Field<boolean>;
   productKey?: Field<string>;

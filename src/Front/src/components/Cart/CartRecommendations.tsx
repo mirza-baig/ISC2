@@ -27,17 +27,17 @@ const CartRecommendations = (props: CartRecommendationsProps) => {
   const { isLoading, data } = usePersonalizeComponent(props, personalizeId);
   const { fields } = data;
 
-  // console.log('[Slider debug] CartRecommendations PersonalizeID field', {
-  //   isFieldComing: Boolean(props.fields && 'PersonalizeID' in props.fields),
-  //   rawPersonalizeID: props.fields?.PersonalizeID ?? 'not in props',
-  //   fieldNames: Object.keys(props.fields || {}),
-  // });
-  // console.log('[Slider debug] CartRecommendations personalize', {
-  //   personalizeId,
-  //   isLoading,
-  //   source: JSON.stringify(fields) === JSON.stringify(props.fields) ? 'Sitecore props' : 'CDP data',
-  //   productCount: fields?.productPagesList?.length,
-  // });
+  console.log('[Slider debug] CartRecommendations PersonalizeID field', {
+    isFieldComing: Boolean(props.fields && 'PersonalizeID' in props.fields),
+    rawPersonalizeID: props.fields?.PersonalizeID ?? 'not in props',
+    fieldNames: Object.keys(props.fields || {}),
+  });
+  console.log('[Slider debug] CartRecommendations personalize', {
+    personalizeId,
+    isLoading,
+    source: JSON.stringify(fields) === JSON.stringify(props.fields) ? 'Sitecore props' : 'CDP data',
+    productCount: fields?.productPagesList?.length,
+  });
 
   if (!fields?.productPagesList) {
     return null;

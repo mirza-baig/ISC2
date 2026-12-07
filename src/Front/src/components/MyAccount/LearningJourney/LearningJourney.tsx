@@ -52,6 +52,10 @@ export interface LeaningJourneyLabels {
   callToScheduleLinkText: string;
   callToScheduleLinkUrl: string;
   callToScheduleLinkPostText: string;
+  saExpirationWarningText: string;
+  saExpirationWarningLinkText: string;
+  saExpirationWarningLinkUrl: string;
+  saExpirationWarningLinkPostText: string;
 }
 
 const MAX_LEARNING_JOURNEY_ELEMENTS = 3;

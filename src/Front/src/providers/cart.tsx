@@ -2,6 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 
 import { useGetCart } from 'hooks/index';
+import useGetSubscriptions from 'hooks/user/useGetSubscriptions';
+import { isLateAmfInCart } from 'hooks/cart/lateAmf';
 import { SERVICE_LAYER_ERROR_CODES } from 'lib/serviceLayerErrors';
 import { Cart, CartWithComputedData } from 'types/index';
 import { forgetCartId } from 'utils/cartIdStore';
@@ -24,6 +26,7 @@ type CartContextProps = {
   getCartSuccess: boolean;
   isIdURLParamDefined: boolean;
   isFreeOrder: boolean;
+  isLateAmfInCart: boolean;
 };
 
 const CartContext = createContext<CartContextProps>({
@@ -33,6 +36,7 @@ const CartContext = createContext<CartContextProps>({
   getCartSuccess: false,
   isIdURLParamDefined: false,
   isFreeOrder: false,
+  isLateAmfInCart: false,
 });
 
 type ConditionalProps =
@@ -166,6 +170,28 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
   const { activeCart, isGettingCart, cartError, getCartSuccess } = useGetCart(getCartPayload);
 
   const hasCartLineItems = Boolean(activeCart?.lineItems?.length);
+  const isUserSessionCart = !id && !overrideWithCart;
+
+  const { subscription, isPastDue } = useGetSubscriptions({
+    enabled: isUserSessionCart && hasCartLineItems,
+  });
+
+  const hasLateAmf = useMemo(
+    () =>
+      isUserSessionCart &&
+      isLateAmfInCart(
+        (activeCart?.lineItems ?? []).map((lineItem) => lineItem.variant?.sku),
+        subscription?.sku,
+        isPastDue
+      ),
+    [activeCart?.lineItems, isPastDue, isUserSessionCart, subscription?.sku]
+  );
+
+  useEffect(() => {
+    if (hasLateAmf && currencyCode !== CurrencyCodes.USD) {
+      syncCurrencyCode(CurrencyCodes.USD);
+    }
+  }, [currencyCode, hasLateAmf, syncCurrencyCode]);
 
   useEffect(() => {
     if (
@@ -222,6 +248,7 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
         getCartSuccess,
         cartError,
         isFreeOrder,
+        isLateAmfInCart: hasLateAmf,
       }}
     >
       {children}

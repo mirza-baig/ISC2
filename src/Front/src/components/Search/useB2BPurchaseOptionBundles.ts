@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { HIDE_FROM_B2B_LISTING_FIELD } from 'lib/productVisibility';
+
 import { runGuardedSearch, type B2BAlgoliaQueryArgs } from './b2bAlgoliaQuery';
 import type { B2BBundleMap, B2BBundleRecord } from './b2bPurchaseOptions';
 
@@ -39,7 +41,8 @@ export const useB2BPurchaseOptionBundles = ({
   enabled,
   searchClient,
   indexName,
-}: B2BAlgoliaQueryArgs): B2BBundleMap | null => {
+  hideFlagged,
+}: B2BAlgoliaQueryArgs & { hideFlagged?: boolean }): B2BBundleMap | null => {
   const [bundles, setBundles] = useState<B2BBundleMap | null>(null);
 
   useEffect(() => {
@@ -56,7 +59,9 @@ export const useB2BPurchaseOptionBundles = ({
         // Deliberately NOT inheriting the listing's scope filter or its refinements: this is a
         // lookup table, not a result set. A bundle referenced by a visible class has to resolve
         // even when the current refinement excludes bundles from the listing itself.
-        facetFilters: [[`productType:product-bundle`]],
+        facetFilters: hideFlagged
+          ? [['productType:product-bundle'], [`${HIDE_FROM_B2B_LISTING_FIELD}:-true`]]
+          : [['productType:product-bundle']],
         page: 0,
         hitsPerPage: BUNDLE_FETCH_MAX,
         attributesToRetrieve: BUNDLE_ATTRIBUTES,
@@ -85,7 +90,7 @@ export const useB2BPurchaseOptionBundles = ({
         onError: () => setBundles(null),
       }
     );
-  }, [enabled, searchClient, indexName]);
+  }, [enabled, searchClient, indexName, hideFlagged]);
 
   return bundles;
 };

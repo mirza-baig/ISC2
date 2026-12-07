@@ -22,3 +22,5 @@ export const getExternalMulesoftOrderFilesUrl = (
     orderNumber
   )}/files?${params.toString()}`;
 };
+
+export const UNAUTHORIZED_ACCESS_PATH = '/unauthorized-access';

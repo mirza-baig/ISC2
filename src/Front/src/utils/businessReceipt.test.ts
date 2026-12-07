@@ -1,6 +1,6 @@
 import { CartLineItem } from 'types/index';
 
-import { getPrepaidDiscountCentAmount } from './businessReceipt';
+import { getPrepaidDiscountCentAmount, splitReceiptValue } from './businessReceipt';
 
 jest.mock('providers/index', () => ({}));
 jest.mock('hooks/index', () => ({}));
@@ -40,5 +40,33 @@ describe('getPrepaidDiscountCentAmount', () => {
 
   it('ignores lines without a discount', () => {
     expect(getPrepaidDiscountCentAmount([lineItem(36000, 1, 36000)], 10)).toBe(0);
+  });
+});
+
+describe('splitReceiptValue', () => {
+  it('splits a long unbroken reference into single characters', () => {
+    const reference = '1234567890'.repeat(7) + '12345';
+    const parts = splitReceiptValue(reference);
+
+    expect(parts).toHaveLength(75);
+    expect(parts.every((part) => part.length === 1)).toBe(true);
+    expect(parts.join('')).toBe(reference);
+  });
+
+  it('keeps short words whole with their spacing', () => {
+    expect(splitReceiptValue('PO 12345 ABC')).toEqual(['PO ', '12345 ', 'ABC']);
+  });
+
+  it('splits only the long words in a mixed value', () => {
+    expect(splitReceiptValue('Ref 12345678901234 ok')).toEqual([
+      'Ref ',
+      ...'1234567890123'.split(''),
+      '4 ',
+      'ok',
+    ]);
+  });
+
+  it('returns no parts for an empty value', () => {
+    expect(splitReceiptValue('')).toEqual([]);
   });
 });

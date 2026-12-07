@@ -56,13 +56,13 @@ const getSubscriptions = async (externalID?: string) => {
     : data[0];
 };
 
-export default function useGetSubscriptions() {
+export default function useGetSubscriptions({ enabled = true }: { enabled?: boolean } = {}) {
   const { externalID } = useLoggedUser();
 
   const { data, isLoading, error } = useQuery<Subscription>({
     queryKey: [QUERY_KEYS.SUBSCRIPTIONS],
     queryFn: () => getSubscriptions(externalID),
-    enabled: Boolean(externalID),
+    enabled: enabled && Boolean(externalID),
     refetchOnWindowFocus: false,
     refetchOnMount: false,
     retry: false,
@@ -74,7 +74,7 @@ export default function useGetSubscriptions() {
       data?.status?.toLowerCase() === SUBSCRIPTION_STATUS.suspended ||
         data?.status?.toLowerCase() === SUBSCRIPTION_STATUS.cancelled
     ),
-    isPastDue: data?.paymentStatus.toLowerCase() === SUBSCRIPTION_PAYMENT_STATUS.pastDue,
+    isPastDue: data?.paymentStatus?.toLowerCase() === SUBSCRIPTION_PAYMENT_STATUS.pastDue,
     isGettingSubscriptions: isLoading,
     getSubscriptionsError: error,
   };

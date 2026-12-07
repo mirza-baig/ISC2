@@ -15,6 +15,7 @@ import { getContrastTextColor, formatBackgroundColorCssClassName } from 'utils/i
 import { RelatedInsightsCard } from 'ui/RelatedInsightsCard';
 import { useMemo } from 'react';
 import { AlgoliaInsightHit } from 'lib/page-props';
+import { resolveRelatedInsightCardLimit } from './relatedInsightRows';
 
 interface ArticleTag extends Item {
   fields: {
@@ -53,6 +54,7 @@ export type DynamicRelatedInsightsProps = ComponentProps & {
     backgroundGradient?: DropLinkFieldType;
     topics?: ArticleTag;
     primaryTagForRelatedInsights?: Field<string>;
+    numberOfRows?: Field<number | string>;
   };
   relatedInsights?: AlgoliaInsightHit[];
 };
@@ -67,6 +69,7 @@ export default function DynamicRelatedInsights({
   const topicName = fields?.topics?.fields?.name?.value;
   const primaryTagName = fields?.primaryTagForRelatedInsights?.value;
   const searchTag = primaryTagName || topicName;
+  const cardLimit = resolveRelatedInsightCardLimit(fields?.numberOfRows?.value);
 
   const isValidImageUrl = (url?: string): boolean => {
     return !!url && url.trim() !== '' && url !== 'undefined' && url !== 'null';
@@ -86,7 +89,7 @@ export default function DynamicRelatedInsights({
         const itemPathname = new URL(item.url, window.location.origin).pathname;
         return itemPathname !== currentPathname;
       })
-      .slice(0, 3);
+      .slice(0, cardLimit);
 
     const defaultImages = [
       'https://edge.sitecorecloud.io/internation15d1-xmcfa72-dev541a-14de/media/Project/ISC2/Main/Components/Related-Insights/Thumbnal-FPO-No-Image.png?h=416&iar=0&w=416',
@@ -118,7 +121,7 @@ export default function DynamicRelatedInsights({
     });
 
     return cardList;
-  }, [relatedInsights, searchTag, isValidImageUrl]);
+  }, [cardLimit, relatedInsights, searchTag, isValidImageUrl]);
 
   if (!fields) {
     return null;

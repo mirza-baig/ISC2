@@ -15,6 +15,7 @@ import { AlgoliaSettings, MiniCartFields } from 'types/index';
 import { SEARCH_SETTINGS_QUERY_FOR_ALGOLIA } from 'queries/index';
 import { getGraphQLResult } from 'utils/index';
 import { RichTextUI } from 'ui/index';
+import AddToCartLink from 'components/Cart/AddToCartLink';
 
 import B2BMiniCart from '../B2BCart/B2BMiniCart';
 
@@ -51,6 +52,7 @@ const MiniCart = ({ fields, rendering }: MiniCartProps) => {
   return (
     <LineItemsProvider algoliaSettings={algoliaSettings}>
       <MiniCartFieldsProvider fields={fields}>
+        <AddToCartLink popupFields={fields.cartWarningPopupNotice?.fields} />
         {showB2BCart ? (
           <B2BMiniCart />
         ) : (

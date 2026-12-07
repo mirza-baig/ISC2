@@ -26,6 +26,29 @@ interface MyAccountSectionCardProps {
   fields: MyAccountSectionCardFields;
 }
 
+const SupportingContent = ({
+  cta,
+  className,
+}: {
+  cta: NonNullable<MyAccountSectionCardFields['cta']>;
+  className: string;
+}) => (
+  <p className={clsx('text-xs text-gray-70', className)}>
+    {cta.supportingText && `${cta.supportingText} `}
+    {cta.supportingLinkHref && cta.supportingLinkLabel && (
+      <a
+        href={cta.supportingLinkHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline"
+      >
+        {cta.supportingLinkLabel}
+      </a>
+    )}
+    {cta.supportingLinkPostText && ` ${cta.supportingLinkPostText}`}
+  </p>
+);
+
 const MyAccountSectionCard = ({ fields }: MyAccountSectionCardProps) => {
   const {
     name,
@@ -85,24 +108,16 @@ const MyAccountSectionCard = ({ fields }: MyAccountSectionCardProps) => {
                     {cta.label}
                   </button>
                   {(cta.supportingText || cta.supportingLinkHref) && (
-                    <p className="text-xs text-gray-70 mt-1 text-right max-w-xs">
-                      {cta.supportingText && `${cta.supportingText} `}
-                      {cta.supportingLinkHref && cta.supportingLinkLabel && (
-                        <a
-                          href={cta.supportingLinkHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline"
-                        >
-                          {cta.supportingLinkLabel}
-                        </a>
-                      )}
-                      {cta.supportingLinkPostText && ` ${cta.supportingLinkPostText}`}
-                    </p>
+                    <SupportingContent cta={cta} className="mt-1 text-right max-w-xs" />
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col items-center">
+                <div
+                  className={clsx(
+                    'flex flex-col items-end',
+                    (cta.supportingText || cta.supportingLinkHref) && 'w-full sm:w-80'
+                  )}
+                >
                   <a
                     href={cta.href}
                     target={cta.target}
@@ -110,8 +125,11 @@ const MyAccountSectionCard = ({ fields }: MyAccountSectionCardProps) => {
                   >
                     {cta.label}
                   </a>
-                  {cta.supportingText && (
-                    <p className="text-xs text-gray-70 mt-1 text-center">{cta.supportingText}</p>
+                  {(cta.supportingText || cta.supportingLinkHref) && (
+                    <SupportingContent
+                      cta={cta}
+                      className="mt-4 mb-2 w-full text-justify [text-align-last:right]"
+                    />
                   )}
                 </div>
               )

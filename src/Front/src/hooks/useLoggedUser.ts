@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { QUERY_KEYS } from 'constants/index';
-import { accountDataQueryOptions } from 'lib/accountData';
 import { useUserSession } from 'providers/index';
 import { useSession } from 'hooks/index';
 import { SessionStatus, UserData } from 'types/index';
@@ -63,9 +62,18 @@ export default function useLoggedUser() {
    * query key.
    */
   useQuery({
-    ...accountDataQueryOptions(externalID),
+    queryKey: ['accountData', externalID],
+    queryFn: async () => {
+      const response = await fetch('/api/salesforce/user/getAccountData');
+      if (!response.ok) {
+        throw new Error('Failed to prefetch account data');
+      }
+      return response.json();
+    },
     enabled: Boolean(externalID) && Boolean(email),
     refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 
   const userPersonalInformation = useMemo(() => getPersonalInformationFromUser(data), [data]);

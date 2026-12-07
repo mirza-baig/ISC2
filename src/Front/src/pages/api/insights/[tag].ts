@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { unstable_cache } from 'next/cache';
 import { fetchInsightsFromAlgolia, AlgoliaInsightResult } from 'utils/algoliaInsights';
+import { clampInsightFetchCount } from 'components/DynamicRelatedInsights/relatedInsightRows';
 
 type CachedInsightsResponse = {
   tag: string;
@@ -22,13 +23,13 @@ const CACHE_TTL =
     : INSIGHTS_TTL_DEFAULT;
 
 const getCachedInsights = unstable_cache(
-  async (tag: string): Promise<CachedData> => {
+  async (tag: string, hitsPerPage: number): Promise<CachedData> => {
     const cachedAt = new Date().toISOString();
     const fetchStartTime = Date.now();
 
     console.log(`[CACHE] Fetching from Algolia | Tag: "${tag}"`);
 
-    const results = await fetchInsightsFromAlgolia(tag);
+    const results = await fetchInsightsFromAlgolia(tag, hitsPerPage);
     const fetchDuration = Date.now() - fetchStartTime;
 
     const dataSize = JSON.stringify(results).length;
@@ -63,7 +64,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const cachedData = await getCachedInsights(tag);
+    const hitsPerPage = clampInsightFetchCount(req.query.limit);
+    const cachedData = await getCachedInsights(tag, hitsPerPage);
     const totalDuration = Date.now() - startTime;
 
     const isCached = totalDuration < 200;

@@ -65,7 +65,6 @@ export default function ShopperContextModal() {
     }
 
     if (!isAuthorizedBuyer && !isSessionAuthorizedBuyer) {
-      // Not a B2B buyer: the prompt never opens, so nothing is left to wait for.
       setShopperPromptSettled(true);
       return;
     }

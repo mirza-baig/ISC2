@@ -20,6 +20,8 @@ import { useAnalyticsTracking, useBreakpoint, useDisableScroll } from 'hooks/ind
 import { useSearch } from 'providers/index';
 import { useI18n } from 'next-localization';
 import { buildProductResultsFilter } from 'utils/search';
+import { useFeatureFlag } from 'providers/featureFlags';
+import { HIDE_TEST_PRODUCTS_FEATURE_FLAG } from 'constants/b2b';
 
 import SearchFilters from './SearchFilters';
 // Private classes are deferred to a later phase (bug sweep 2026-08-19) — the TEMPORARY demo
@@ -222,10 +224,12 @@ const SearchResults = ({
   // Both of these live in SearchResults rather than in SearchWrapper because they read the current
   // Algolia response through `useInstantSearch`, which only resolves inside the `<InstantSearch>`
   // tree that SearchWrapper renders — the same reason `useB2BPastSessionCount` is called here.
+  const isHideTestProductsEnabled = useFeatureFlag(HIDE_TEST_PRODUCTS_FEATURE_FLAG);
   const purchaseOptionBundles = useB2BPurchaseOptionBundles({
     enabled: overlayFilters,
     searchClient,
     indexName: algoliaIndexName,
+    hideFlagged: isHideTestProductsEnabled,
   });
 
   // How the listing's rows differ from `nbHits` across the WHOLE refined set (not just the pages

@@ -3,9 +3,8 @@ import { I18nProvider } from 'next-localization';
 import { SitecorePageProps } from 'lib/page-props';
 import { Open_Sans } from 'next/font/google';
 import { SessionProvider } from 'next-auth/react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
-import { createQueryClient } from 'lib/queryClient';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useRef } from 'react';
 import Bootstrap from 'src/Bootstrap';
 import { useGlobalCSS } from 'hooks/useGlobalCSS';
 import { FeatureFlagsProvider } from 'providers/featureFlags';
@@ -33,8 +32,7 @@ const openSans = Open_Sans({
 function App({ Component, pageProps: { session, ...pageProps } }: AppProps<SitecorePageProps>) {
   const { dictionary, ...rest } = pageProps;
 
-  // Lazy initializer: `useRef(new QueryClient())` built (and discarded) a new client every render.
-  const [queryClient] = useState(createQueryClient);
+  const queryClient = useRef(new QueryClient());
 
   // Load global CSS
   useGlobalCSS();
@@ -49,7 +47,7 @@ function App({ Component, pageProps: { session, ...pageProps } }: AppProps<Sitec
         // If your app is not multilingual, next-localization and references to it can be removed.
       */}
 
-      <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={queryClient.current}>
         <SessionProvider session={session} refetchInterval={15 * 60}>
           <IdleTimeoutProvider>
             {/* Flags wrap UserSessionProvider so session currency can honor CAD_Currency. */}

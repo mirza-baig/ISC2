@@ -42,10 +42,6 @@ const lineItemsToAddHits = (lineItems: CartLineItem[]): AddToCartHit[] | null =>
   return items as AddToCartHit[];
 };
 
-/**
- * Reprices the open B2B cart after the shopper changes the currency selector.
- * Does nothing on first load, for "Myself", for CPQ quotes, and on checkout.
- */
 export default function useSyncB2BCartCurrency(): void {
   const { asPath } = useRouter();
   const { activeCart, getCartSuccess } = useCart();
@@ -66,7 +62,15 @@ export default function useSyncB2BCartCurrency(): void {
 
     if (!initialized.current) {
       initialized.current = true;
-      return;
+      const firstCart = cartRef.current;
+      const firstCurrency = firstCart?.computed?.currencyCode;
+      const currencyAlreadyDiffers = Boolean(
+        firstCart?.lineItems?.length && firstCurrency && firstCurrency !== currencyCode
+      );
+
+      if (!currencyAlreadyDiffers) {
+        return;
+      }
     }
 
     if (asPath.split('?')[0].includes('/checkout')) {

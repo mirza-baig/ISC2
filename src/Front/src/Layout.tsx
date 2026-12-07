@@ -6,7 +6,7 @@ import { ComponentRendering, Field, Placeholder } from '@sitecore-jss/sitecore-j
 import camelCase from 'camelcase';
 import { useRouter } from 'next/router';
 import useAnalyticsTracking from 'hooks/useAnalyticsTracking';
-import { useLoggedUser } from 'hooks/index';
+import { useBusinessPageGuard, useLoggedUser } from 'hooks/index';
 import { useUserSession } from 'providers/index';
 import { getUserFlag } from 'utils/userRoles';
 
@@ -50,11 +50,13 @@ const Layout = ({ layoutData, headLinks }: LayoutPropsExtended): JSX.Element => 
   const isPageEditing = layoutData.sitecore.context.pageEditing;
   const { shopperContext, isShopperContextReady } = useShopperContext();
   const isB2BFlowEnabled = useFeatureFlag(B2B_FEATURE_FLAG);
+  const isBusinessPageBlocked = useBusinessPageGuard(fields, isPageEditing);
   const isAwaitingShopperSelection =
-    isB2BFlowEnabled &&
-    !isPageEditing &&
-    Boolean(session?.user?.isAuthorizedBuyer) &&
-    (!isShopperContextReady || !shopperContext);
+    (isB2BFlowEnabled &&
+      !isPageEditing &&
+      Boolean(session?.user?.isAuthorizedBuyer) &&
+      (!isShopperContextReady || !shopperContext)) ||
+    isBusinessPageBlocked;
   const sortDate = formatUnixDate(fields?.articleDate);
   const mainClassPageEditing = isPageEditing ? 'editing-mode' : 'prod-mode';
 

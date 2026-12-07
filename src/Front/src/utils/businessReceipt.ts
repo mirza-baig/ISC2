@@ -322,3 +322,19 @@ export const buildBusinessReceiptDataFromPrintableOrder = ({
     paymentMethod: formatPaymentMethod(order.paymentType),
   };
 };
+
+const LONG_WORD_THRESHOLD = 12;
+
+export const splitReceiptValue = (value: string): string[] =>
+  (value.match(/\S+\s*/g) ?? []).flatMap((word) => {
+    const trimmed = word.trimEnd();
+
+    if (trimmed.length <= LONG_WORD_THRESHOLD) {
+      return [word];
+    }
+
+    const characters = [...trimmed];
+    characters[characters.length - 1] += word.slice(trimmed.length);
+
+    return characters;
+  });

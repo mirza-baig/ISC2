@@ -1,4 +1,5 @@
 import { TypedMoney } from './pricing';
+import { CartWarningPopupNoticeFields } from './cart';
 import { Field, LinkField } from '@sitecore-jss/sitecore-jss-nextjs';
 
 import { CUSTOMER_GROUP_NAMES } from 'constants/index';
@@ -21,6 +22,7 @@ export interface MiniCartFields {
   richText: Field<string>;
   checkoutCta: LinkField;
   labelsAndOtherProperties: Field<string>;
+  cartWarningPopupNotice?: Partial<CartWarningPopupNoticeFields> | null;
 }
 
 export type LineItemIncludedDiscount = {

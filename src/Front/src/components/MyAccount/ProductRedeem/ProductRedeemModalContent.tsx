@@ -25,24 +25,10 @@ type AcceptAllocationResponse = {
   message?: PRODUCT_REDEEM_MODAL_ERRORS;
 };
 
-/**
- * Accept requests that are in flight or have succeeded, keyed by allocation and consent.
- *
- * Kept outside the component on purpose. The modal slot is shared, so this content can be
- * unmounted and mounted again while a request is running, and component state does not
- * survive that. Accepting is not repeatable: Salesforce answers a second call with
- * ALREADY_REDEEMED, which would replace the success screen with an error for an
- * allocation that was in fact redeemed. A remount reuses the first call's result instead.
- */
 const acceptRequests = new Map<string, Promise<AcceptAllocationResponse>>();
 
 const ACCEPTED_ALLOCATION_STORAGE_PREFIX = 'isc2-allocation-accepted';
 
-/**
- * Remembers a successful accept for the rest of the browser tab's session, so a full page
- * reload does not send the request again either. Keyed by user as well as allocation, so
- * one user's result is never shown to another who signs in on the same tab.
- */
 const acceptedAllocationStorageKey = (userId: string, allocationId: string) =>
   `${ACCEPTED_ALLOCATION_STORAGE_PREFIX}:${userId}:${allocationId}`;
 
@@ -65,9 +51,7 @@ const rememberAllocationAccepted = (userId: string | undefined, allocationId: st
 
   try {
     sessionStorage.setItem(acceptedAllocationStorageKey(userId, allocationId), 'true');
-  } catch {
-    // Storage can be unavailable (private mode, blocked site data); the in-memory map still applies.
-  }
+  } catch {}
 };
 
 export namespace ProductRedeemModalContent {
@@ -97,14 +81,9 @@ export default function ProductRedeemModalContent(
   const defaultErrorMessage = labels.unsuccessDescription.value?.toString();
 
   const [isWaitingForAccept, setIsWaitingForAccept] = useState(false);
-  // Confirming an organization can navigate to another page. The modal that owns the
-  // status is then gone while this content is still on screen, so the outcome and the
-  // close action are also handled here and do not depend on it.
   const [isRedeemed, setIsRedeemed] = useState(false);
   const { closeModal } = useModal();
 
-  // Derived instead of stored, so it is still there when this content is mounted again
-  // after the allocation has been accepted.
   const productName = allocation?.productInfo?.name || '';
   const productPath = algoliaData?.path;
   const productInformations = useMemo<RedeemProductInformation | undefined>(() => {
@@ -136,8 +115,6 @@ export default function ProductRedeemModalContent(
 
   const acceptAllocation = useCallback(
     async ({ consent }: { consent: boolean }) => {
-      // The first successful accept is kept; a later attempt for the same allocation is
-      // not sent and shows that first result.
       if (consent && wasAllocationAccepted(externalID, allocationId)) {
         setIsRedeemed(true);
         setModalStatus(PRODUCT_REDEEM_MODAL_STATUS.Redeemed);
@@ -159,7 +136,6 @@ export default function ProductRedeemModalContent(
         const response = await request;
 
         if (!response.success || !consent) {
-          // Only a successful accept is final; anything else may be tried again.
           acceptRequests.delete(requestKey);
           setErrorMessage(getAllocationErrorMessage(labels, response.message));
 
@@ -256,7 +232,6 @@ export default function ProductRedeemModalContent(
   }
 
   if (modalStatus === PRODUCT_REDEEM_MODAL_STATUS.Default && !isRedeemed) {
-    // Nothing has been decided yet, so the success screen must not show.
     return <LoadingIndicator className="justify-self-center" />;
   }
 

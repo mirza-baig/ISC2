@@ -33,5 +33,6 @@ export * from './voting';
 export * from './accountData';
 export * from './orderHistory';
 export * from './prefetchCache';
+export * from './specialAccommodations';
 
 export { default as PrefetchLink } from './PrefetchLink';

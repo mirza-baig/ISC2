@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { QUERY_KEYS } from 'constants/index';
@@ -54,8 +54,6 @@ const formatPayload = ({
   return { ...cartPayload, ...context };
 };
 
-const CART_KEY_CHANGE_STALE_TIME_MS = 30 * 1000;
-
 export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPayload) {
   const { externalID, email, isGettingUser } = useLoggedUser();
   const { userCountry } = useUserSession();
@@ -70,11 +68,9 @@ export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPa
     : undefined;
 
   const contextKey = shopperContext?.businessAccountId || shopperContext?.type || '';
-  const queryClient = useQueryClient();
-  const cacheId = payload.cartID || contextKey;
 
   const { data, isLoading, error, refetch, isSuccess } = useQuery<Cart>({
-    queryKey: [QUERY_KEYS.ACTIVE_CART, cacheId],
+    queryKey: [QUERY_KEYS.ACTIVE_CART, payload.cartID || contextKey],
     queryFn: async () => {
       const api = await getServiceLayerAPI();
 
@@ -96,13 +92,6 @@ export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPa
         })
       );
 
-      // A cart looked up without its id (first visit) is cached under the shopper-context key, but
-      // onSuccess below stores the id and every reader then asks for [ACTIVE_CART, cart.id] — an
-      // empty entry, so the same cart was fetched a second time. Seed that entry first.
-      if (cart?.id && cart.id !== cacheId) {
-        queryClient.setQueryData([QUERY_KEYS.ACTIVE_CART, cart.id], cart);
-      }
-
       if (onSuccess) {
         onSuccess(cart);
       }
@@ -112,11 +101,6 @@ export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPa
     enabled: enabled && !isGettingUser,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
-    // With mount/focus refetches off, staleTime only matters when the key changes: react-query
-    // re-fetches a new key whose cached cart is stale, and at 0 even a cart written a moment ago
-    // (the seed above, or useAddToCart's setQueryData after creating a cart) counts as stale.
-    // Invalidation still refetches immediately, regardless of staleTime.
-    staleTime: CART_KEY_CHANGE_STALE_TIME_MS,
   });
 
   const cart = useMemo(() => {

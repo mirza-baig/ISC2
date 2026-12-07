@@ -1,4 +1,4 @@
-import { FormAdditionalData, FormElement, FormElementTypes } from 'types/forms';
+import { FormAdditionalData, FormElement, FormElementTypes, FormTypes } from 'types/forms';
 import ProductDateSelect from './ProductDateSelect';
 import ProductFormDescription from './ProductFormDescription';
 import ProductFormDisclaimer from './ProductFormDisclaimer';
@@ -81,6 +81,7 @@ const getJsxFormElement = ({
         isValidationMode,
         peaceOfMindTermsModalContent,
         ...(isBannedTier && { additionalClasses: 'opacity-30' }),
+        ...(formType === FormTypes.TrainingOnlineSelfPaced && { hideDisabledBundles: true }),
       };
       return <ProductFormRadioGroup fields={args} key={element.name} />;
 

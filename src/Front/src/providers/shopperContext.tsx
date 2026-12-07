@@ -42,12 +42,6 @@ type ShopperContextProps = {
    * branch paints first.
    */
   isShopperContextReady: boolean;
-  /**
-   * True once the "Who are you shopping for?" prompt has nothing left to ask in this
-   * page load: the shopper has a context, or the prompt never needed to open.
-   * Flows that act on the shopper's behalf as soon as a page loads (allocation
-   * redemption) wait for this so they do not run underneath the prompt.
-   */
   isShopperPromptSettled: boolean;
   setShopperPromptSettled: (isSettled: boolean) => void;
   setShopperContext: (selection: ShopperContextSelection) => void;
