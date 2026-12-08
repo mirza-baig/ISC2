@@ -59,7 +59,6 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
     setCartId,
     syncCurrencyCode,
     isCurrencyManualOverride,
-    setIsCurrencyManualOverride,
   } = useUserSession();
   const { shopperContext } = useShopperContext();
   const isB2BFlowEnabled = useFeatureFlag(B2B_FEATURE_FLAG);
@@ -133,10 +132,11 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
           return;
         }
 
-        // Authorized buyers shopping as a company keep their manually chosen
-        // currency on an empty cart (needed for the currency-switch add-to-cart
-        // flow). Every other shopper keeps the original country-derived reset.
-        if (isAuthorizedBuyerSession && isCurrencyManualOverride) {
+        // A currency the shopper picked in the selector sticks on an empty cart. This fetch runs
+        // on every page load, so resetting here reverted the pick on each navigation. Only
+        // currencies that were derived (inherited from a cart, geolocation) get the
+        // country-derived reset below.
+        if (isCurrencyManualOverride) {
           return;
         }
 
@@ -147,7 +147,6 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
         const countryCurrency = getCurrencyByCountryCode(userCountry, isCadEnabled);
         if (countryCurrency !== currencyCode) {
           syncCurrencyCode(countryCurrency);
-          setIsCurrencyManualOverride(false);
         }
       },
     };
@@ -157,12 +156,10 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
     currencyCode,
     getPayloadForUserActiveCart,
     id,
-    isAuthorizedBuyerSession,
     isCadEnabled,
     isCurrencyManualOverride,
     overrideWithCart,
     setCartId,
-    setIsCurrencyManualOverride,
     syncCurrencyCode,
     userCountry,
   ]);
