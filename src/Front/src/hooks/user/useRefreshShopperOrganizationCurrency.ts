@@ -3,15 +3,20 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useShopperContext } from 'providers/index';
 import { useFeatureFlag } from 'providers/featureFlags';
-import { B2B_FEATURE_FLAG, QUERY_KEYS } from 'constants/index';
+import { B2B_FEATURE_FLAG } from 'constants/index';
 import { CAD_CURRENCY_FEATURE_FLAG } from 'utils/currencies';
 import {
-  getAuthorizedBuyerAccounts,
+  mapAccountContactRelationsToAccounts,
   resolveAccountCurrency,
-  type AuthorizedBuyerResponse,
+  type AuthorizedBuyerAccount,
 } from 'lib/authorizedBuyer';
+import { accountDataQueryOptions } from 'lib/accountData';
 
 import useLoggedUser from '../useLoggedUser';
+
+type AccountDataPayload = {
+  data?: { salesforceGetAccountData?: { accountContactRelations?: unknown } | null } | null;
+};
 
 export default function useRefreshShopperOrganizationCurrency() {
   const { externalID, email } = useLoggedUser();
@@ -22,12 +27,15 @@ export default function useRefreshShopperOrganizationCurrency() {
   const organization = shopperContext?.organization;
   const isOrganizationSession = shopperContext?.type === 'organization' && Boolean(organization);
 
-  const { data } = useQuery<AuthorizedBuyerResponse>({
-    queryKey: [QUERY_KEYS.AUTHORIZED_BUYER_ACCOUNTS, externalID, email],
-    queryFn: () => getAuthorizedBuyerAccounts(externalID!),
+  // Reads the shared account-data query (see lib/accountData) instead of requesting it again on
+  // every shopper-context modal open; an account's currency changes far less often than that.
+  const { data: accounts } = useQuery<AccountDataPayload, Error, AuthorizedBuyerAccount[]>({
+    ...accountDataQueryOptions<AccountDataPayload>(externalID),
     enabled: isB2BFlowEnabled && isOrganizationSession && Boolean(externalID) && Boolean(email),
-    refetchOnWindowFocus: false,
-    retry: false,
+    select: (payload) =>
+      mapAccountContactRelationsToAccounts(
+        payload?.data?.salesforceGetAccountData?.accountContactRelations
+      ),
   });
 
   useEffect(() => {
@@ -36,7 +44,7 @@ export default function useRefreshShopperOrganizationCurrency() {
     }
 
     const liveCurrency = resolveAccountCurrency(
-      data?.accounts.find(({ accountId }) => accountId === organization.id)?.currency,
+      accounts?.find(({ accountId }) => accountId === organization.id)?.currency,
       isCadEnabled
     );
 
@@ -50,7 +58,7 @@ export default function useRefreshShopperOrganizationCurrency() {
       });
     }
   }, [
-    data?.accounts,
+    accounts,
     isB2BFlowEnabled,
     isCadEnabled,
     isOrganizationSession,

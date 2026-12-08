@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCart, useShopperContext } from 'providers/index';
 import { Address, CartLineItem, LineItem } from 'types/index';
@@ -18,6 +18,7 @@ import {
   type AuthorizedBuyerAccount,
   type AuthorizedBuyerResponse,
 } from 'lib/authorizedBuyer';
+import { accountDataQueryOptions } from 'lib/accountData';
 
 import useLoggedUser from '../useLoggedUser';
 
@@ -75,10 +76,17 @@ export default function useActiveBusinessAccount(): ActiveBusinessAccount {
   const isB2BFeatureEnabled = useFeatureFlag(B2B_FEATURE_FLAG);
 
   const selectedAccountId = shopperContext?.organization?.id;
+  const queryClient = useQueryClient();
 
   const { data, refetch } = useQuery<AuthorizedBuyerResponse>({
     queryKey: [QUERY_KEYS.AUTHORIZED_BUYER_ACCOUNTS, externalID, email],
-    queryFn: () => getAuthorizedBuyerAccounts(externalID!),
+    // Balances must be live, so this always goes to Salesforce (`staleTime: 0` below and here) —
+    // but through the shared account-data query: a request already in flight (e.g. useLoggedUser's
+    // preload) is joined instead of duplicated, and the fresh payload updates every other reader.
+    queryFn: () =>
+      getAuthorizedBuyerAccounts(externalID!, () =>
+        queryClient.fetchQuery({ ...accountDataQueryOptions(externalID), staleTime: 0 })
+      ),
     enabled:
       isB2BFeatureEnabled && Boolean(externalID) && Boolean(email) && Boolean(selectedAccountId),
     staleTime: 0,
