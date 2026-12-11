@@ -9,6 +9,8 @@ interface Variables {
   enabled?: boolean;
 }
 
+const INVENTORY_STALE_TIME_MS = 30 * 1000;
+
 const buildWhereClause = ({ skuList }: Variables) => {
   const skuString = skuList.map((sku) => `"${sku}"`).join(', ');
   const where = `sku in (${skuString})`;
@@ -55,6 +57,9 @@ export default function useGetInventory({
     enabled: enabled && Boolean(skuList.length && skuList.every(Boolean)),
     refetchOnWindowFocus: false,
     retry: false,
+    // At the default of 0 every mount re-requested stock for the same SKUs (back to a product page,
+    // the cart preload remounting). Stock still refreshes after this long, so it stays current.
+    staleTime: INVENTORY_STALE_TIME_MS,
   });
 
   const inventoryEntries: { [sku: string]: number } = useMemo(() => {

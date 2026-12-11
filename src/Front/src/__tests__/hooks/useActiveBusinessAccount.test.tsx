@@ -14,6 +14,8 @@ jest.mock('@tanstack/react-query', () => ({
     mockQueryEnabled = options.enabled;
     return { data: undefined, refetch: jest.fn() };
   },
+  // The accounts queryFn reads account data through the shared query client (lib/accountData).
+  useQueryClient: () => ({ fetchQuery: jest.fn() }),
 }));
 jest.mock('providers/featureFlags', () => ({
   useFeatureFlag: () => mockIsB2BFeatureEnabled,

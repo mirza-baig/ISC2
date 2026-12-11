@@ -24,7 +24,9 @@ export default function useGetAlgoliaSitecoreData({
   const canQuery = hasKeys && Boolean(algoliaIndex);
 
   const { data, isPending, isFetching, error } = useQuery({
-    queryKey: [QUERY_KEYS.ALGOLIA_DATA, productKeys],
+    // Kept apart from useGetAlgoliaSearchData, which used the same key for a different index and
+    // different fields: whichever loaded first was served to the other.
+    queryKey: [QUERY_KEYS.ALGOLIA_DATA, 'line-items', algoliaIndex?.indexName, productKeys],
     queryFn: async () => {
       if (algoliaIndex) {
         const { hits } = await algoliaIndex.search<LineItemAlgoliaData>('', {

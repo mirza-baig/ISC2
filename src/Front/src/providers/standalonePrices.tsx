@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/router';
 import { CT_DEFAULT_TIER, StandalonePriceMapping } from 'types/pricing';
+import type { OtherGroupPriceCents } from 'hooks/prices/useGetStandalonePrices';
 import { useUserSession } from './userSession';
 
 export type PriceForRole = {
@@ -28,6 +29,14 @@ export type PriceForRole = {
 
 type StandalonePricesContextProps = {
   productPrices: StandalonePriceMapping;
+  /**
+   * Prices of the customer groups outside CUSTOMER_PRICING_GROUP_MAP (e.g. an authorized buyer's
+   * company prices, keyed by account id), from the same responses as `productPrices` — so known
+   * for every SKU settled there.
+   */
+  otherGroupPriceCents: OtherGroupPriceCents;
+  /** The channel `productPrices` are priced on (undefined until it is known). */
+  pricingChannelId?: string;
   isGettingStandalonePrices: boolean;
   pendingStandalonePriceSkus: string[];
   addSkuToPricingQueue: (sku: string[]) => void;
@@ -37,6 +46,7 @@ type StandalonePricesContextProps = {
 
 const StandalonePricesContext = createContext<StandalonePricesContextProps>({
   productPrices: {},
+  otherGroupPriceCents: {},
   isGettingStandalonePrices: false,
   pendingStandalonePriceSkus: [],
   addSkuToPricingQueue: () => {},
@@ -67,6 +77,12 @@ type StandalonePricesProviderProps = {
 // about two round trips no matter how many price rows it returns.
 const PRICING_FETCH_BATCH_SIZE = 250;
 
+// How long an idle queue waits for more SKUs before it starts a wave. Rows, cards and the product
+// form queue their SKUs from separate effects and renders (and search hits arrive page by page), so
+// starting on the very first SKU sent it alone and every SKU queued a moment later waited for a
+// second request. Short enough not to be seen next to the request itself.
+const WAVE_GATHER_MS = 50;
+
 const StandalonePricesProvider: React.FC<StandalonePricesProviderProps> = ({ children }) => {
   const { distributionChannel, distributionChannels, isGettingDistributionChannel } =
     useGetDistributionChannel();
@@ -91,6 +107,7 @@ const StandalonePricesProvider: React.FC<StandalonePricesProviderProps> = ({ chi
   const [pendingSkus, setPendingSkus] = useState<string[]>([]);
   const [skusToBeFetched, setSkusToBeFetched] = useState<string[]>([]);
   const [productPrices, setProductPrices] = useState<StandalonePriceMapping>({});
+  const [otherGroupPriceCents, setOtherGroupPriceCents] = useState<OtherGroupPriceCents>({});
 
   const isFetchQueued = useRef(false);
   const lastFetchedSkusRef = useRef<string[]>([]);
@@ -115,12 +132,17 @@ const StandalonePricesProvider: React.FC<StandalonePricesProviderProps> = ({ chi
     return () => router.events.off('routeChangeStart', handleRouteChange);
   }, []);
 
-  const { standalonePrices, isGettingStandalonePrices, refetch, standalonePricesError } =
-    useGetStandalonePrices({
-      skuList: skusToBeFetched,
-      distributionChannelId: pricingChannelId,
-      enabled: false,
-    });
+  const {
+    standalonePrices,
+    otherGroupPriceCents: fetchedOtherGroupPriceCents,
+    isGettingStandalonePrices,
+    refetch,
+    standalonePricesError,
+  } = useGetStandalonePrices({
+    skuList: skusToBeFetched,
+    distributionChannelId: pricingChannelId,
+    enabled: false,
+  });
 
   // Prices rules used for PDP, PLP and analytics
   const showPriceForRole = useMemo(() => {
@@ -150,6 +172,7 @@ const StandalonePricesProvider: React.FC<StandalonePricesProviderProps> = ({ chi
     isFetchQueued.current = false;
     setSkusToBeFetched([]);
     setProductPrices({});
+    setOtherGroupPriceCents({});
   }, []);
 
   useEffect(() => {
@@ -169,15 +192,36 @@ const StandalonePricesProvider: React.FC<StandalonePricesProviderProps> = ({ chi
   const canFetchPricesRef = useRef(canFetchPrices);
   canFetchPricesRef.current = canFetchPrices;
 
+  // Read by the wave timer, which fires after the render that scheduled it.
+  const pendingSkusRef = useRef(pendingSkus);
+  pendingSkusRef.current = pendingSkus;
+  const productPricesRef = useRef(productPrices);
+  productPricesRef.current = productPrices;
+  const waveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(waveTimerRef.current), []);
+
   useEffect(() => {
-    if (canFetchPrices && !isGettingStandalonePrices && !isFetchQueued.current) {
+    if (
+      !canFetchPrices ||
+      isGettingStandalonePrices ||
+      isFetchQueued.current ||
+      waveTimerRef.current ||
+      !pendingSkus.some((sku) => !productPrices[sku])
+    ) {
+      return;
+    }
+
+    // Not a debounce: SKUs keep joining until the timer fires, but more of them never delay it.
+    waveTimerRef.current = setTimeout(() => {
+      waveTimerRef.current = undefined;
       setSkusToBeFetched((prevSkusToBeFetched) => {
-        const newSkusToFetch = pendingSkus
-          .filter((sku) => !productPrices[sku] && !prevSkusToBeFetched.includes(sku))
+        const newSkusToFetch = pendingSkusRef.current
+          .filter((sku) => !productPricesRef.current[sku] && !prevSkusToBeFetched.includes(sku))
           .slice(0, PRICING_FETCH_BATCH_SIZE);
         return newSkusToFetch.length ? newSkusToFetch : prevSkusToBeFetched;
       });
-    }
+    }, WAVE_GATHER_MS);
   }, [pendingSkus, productPrices, isGettingStandalonePrices, canFetchPrices]);
 
   useEffect(() => {
@@ -223,10 +267,19 @@ const StandalonePricesProvider: React.FC<StandalonePricesProviderProps> = ({ chi
     }
   }, [standalonePrices, settleFetchedBatch]);
 
+  useEffect(() => {
+    if (fetchedOtherGroupPriceCents && Object.keys(fetchedOtherGroupPriceCents).length) {
+      setOtherGroupPriceCents((prev) => ({ ...prev, ...fetchedOtherGroupPriceCents }));
+    }
+  }, [fetchedOtherGroupPriceCents]);
+
   return (
     <StandalonePricesContext.Provider
       value={{
         productPrices,
+        otherGroupPriceCents,
+        // Published only once it is final: it switches to the base tier when B2B access resolves.
+        pricingChannelId: canFetchPrices ? pricingChannelId : undefined,
         isGettingStandalonePrices,
         pendingStandalonePriceSkus,
         addSkuToPricingQueue,

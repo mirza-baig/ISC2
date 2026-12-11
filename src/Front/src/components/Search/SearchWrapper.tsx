@@ -408,6 +408,7 @@ import { buildDefaultFilterGroups } from './searchFilterGroups';
 import FeatureFlagConfigure from './FeatureFlagConfigure';
 import { SEARCH_SETTINGS_QUERY } from 'queries/index';
 import { createPublicSearchClient } from 'lib/algolia/credentials';
+import { browseViaProxy } from 'lib/algoliaBrowse';
 
 type SearchWrapperProps = ComponentProps & {
   rendering: ComponentRendering | RouteData;
@@ -963,13 +964,7 @@ const SearchWrapper = ({ fields, rendering, layoutFields }: SearchWrapperProps) 
           });
 
         if (isBrowse) {
-          return fetch('/api/algolia/browse', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ requests }),
-          })
-            .then((response) => (response.ok ? response.json() : baseSearchClient.search(...args)))
-            .catch(() => baseSearchClient.search(...args)) as ReturnType<
+          return browseViaProxy(requests, () => baseSearchClient.search(...args)) as ReturnType<
             AlgoliaSearchClient['search']
           >;
         }

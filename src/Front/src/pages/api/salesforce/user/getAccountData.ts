@@ -1,5 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { fetchAccountDataFromMulesoft, setAPIRouteHeaders, validateApiRequest } from 'utils/index';
+import { devMocksEnabled, mockAccountData } from 'lib/devSalesforceMocks';
 
 const ALLOWED_ACCOUNT_FIELDS = [
   'communicationPreferences',
@@ -34,6 +35,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).send({ data: { salesforceGetAccountData } });
   } catch (error) {
     console.error('Error while fetching account data', error);
+
+    // Local-only mock when the allowlisted upstream is unreachable from a dev IP (see
+    // devSalesforceMocks). Never active in production.
+    if (devMocksEnabled()) {
+      console.warn('[dev-mock] getAccountData upstream failed; serving mock payload');
+      return res.status(200).send(mockAccountData());
+    }
 
     return res.status(500).send({ error: 'Error while fetching account data.' });
   }

@@ -96,7 +96,13 @@ const config: Config = {
   // ],
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
-  // moduleNameMapper: {},
+  // Mirrors tsconfig's `paths` (baseUrl "."), which Jest does not read on its own: without it every
+  // suite importing e.g. 'providers/index' or 'utils/index' failed to load.
+  moduleNameMapper: {
+    '^(components|lib|temp|assets|styles|icons|ui|utils|types|hooks|providers|queries|scaffolds|constants)/(.*)$':
+      '<rootDir>/src/$1/$2',
+    '^src/(.*)$': '<rootDir>/src/$1',
+  },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
   // modulePathIgnorePatterns: [],
@@ -203,4 +209,3 @@ const config: Config = {
 };
 
 export default createJestConfig(config);
-
