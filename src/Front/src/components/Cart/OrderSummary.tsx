@@ -16,6 +16,8 @@ import { CartSummaryPrices, LineItemPrice, LoadingIndicator } from 'ui/index';
 import { CHECKOUT_STEP_TWO_ACTIONS_ANCHOR_ID, CHECKOUT_STEPS } from 'constants/index';
 import { QuoteSitecoreFields } from 'types/index';
 
+import ReservationTimer from 'components/Reservation/ReservationTimer';
+
 import CartCoupon from './CartCoupon';
 import { OrderSummaryItems } from './OrderSummary/OrderSummaryItems';
 import { CartButtons } from './OrderSummary/CartButtons';
@@ -134,6 +136,10 @@ const OrderSummary = ({ fields, params }: OrderSummaryProps) => {
   return (
     <section className="border border-gray-70 rounded-lg px-6 py-8 md:p-10 bg-white flex flex-col">
       <h3 className="text-2xl font-light md:headline-m mb-3 md:mb-8">{labels.heading}</h3>
+
+      {params?.orderDetailsMode !== 'true' && (
+        <ReservationTimer variant="summary" className="mb-4 md:mb-6" />
+      )}
 
       <button
         type="button"

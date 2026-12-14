@@ -104,6 +104,7 @@ export default function useHandleStripeReturn() {
         }
 
         localStorage.setItem(LOCALSTORAGE_KEYS.ORDER_NUMBER, orderNumber);
+        localStorage.removeItem(LOCALSTORAGE_KEYS.ACTIVE_RESERVATION_ID);
         localStorage.removeItem(LOCALSTORAGE_KEYS.ORDER_ERROR);
         sessionStorage.removeItem(LOCALSTORAGE_KEYS.STRIPE_RETURN_CART_ID);
 

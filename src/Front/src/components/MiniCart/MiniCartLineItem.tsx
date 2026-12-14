@@ -13,6 +13,7 @@ import {
   LineItemSeats,
 } from 'ui/index';
 import { ProductThumbnail } from 'ui/ProductThumbnail';
+import ScheduledExamDetails from 'components/Reservation/ScheduledExamDetails';
 
 const THUMBNAIL_IMAGE_CLASSES = 'h-20 aspect-square -mt-3 mr-3';
 
@@ -75,6 +76,7 @@ export const MiniCartLineItem = ({
 
         <div className={clsx('flex flex-1 flex-col mr-5 text-start', NOT_AVAILABLE_CLASS)}>
           <LineItemAttributes lineItem={lineItem} />
+          <ScheduledExamDetails sku={lineItem.variant?.sku} className="mt-2" />
         </div>
 
         <button onClick={onTrashIconClick} aria-label="Delete product">

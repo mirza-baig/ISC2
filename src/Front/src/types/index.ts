@@ -34,6 +34,7 @@ export * from './learningJourney';
 export * from './product';
 export * from './allocations';
 export * from './languagePreference';
+export * from './reservation';
 
 export type Tokens = {
   accessToken: string;

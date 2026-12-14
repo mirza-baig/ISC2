@@ -6,7 +6,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { SESSION_STORAGE_KEYS, SESSION_LOCALSTORAGE_KEYS } from 'constants/sessionTimeout';
 
 import { clearAnonymousCartId } from 'utils/cartIdStore';
-import { SHOPPER_CONTEXT_PROMPTED_KEY, SHOPPER_CONTEXT_STORAGE_KEY } from 'constants/index';
+import {
+  LOCALSTORAGE_KEYS,
+  SHOPPER_CONTEXT_PROMPTED_KEY,
+  SHOPPER_CONTEXT_STORAGE_KEY,
+} from 'constants/index';
 
 export default function Logout() {
   const { setCartId, setIsCurrencyManualOverride, setIsConsentAllocation } = useUserSession();
@@ -27,6 +31,7 @@ export default function Logout() {
       sessionStorage.removeItem('allocation-sort-dir-isc2');
       sessionStorage.removeItem('allocation-filters-isc2');
       localStorage.removeItem(SESSION_LOCALSTORAGE_KEYS.LAST_ACTIVITY);
+      localStorage.removeItem(LOCALSTORAGE_KEYS.ACTIVE_RESERVATION_ID);
       queryClient.clear();
     };
 

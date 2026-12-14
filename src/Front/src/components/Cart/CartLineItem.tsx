@@ -7,6 +7,7 @@ import { getPriceQuantityFor, isDonationItem, parsePriceFromMoney } from 'utils/
 import { useRemoveFromCart } from 'hooks/index';
 import { useCart, useLineItems, useCartFields } from 'providers/index';
 import { ProductThumbnail } from 'ui/ProductThumbnail';
+import ScheduledExamDetails from 'components/Reservation/ScheduledExamDetails';
 import {
   LineItemLoadingIndicator,
   LineItemPrice,
@@ -140,6 +141,8 @@ export const CartLineItem = ({
             lineItem={lineItem}
             className="mt-2 self-start"
           />
+
+          <ScheduledExamDetails sku={lineItem.variant?.sku} className="mt-3" />
         </div>
 
         <div

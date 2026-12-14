@@ -18,4 +18,5 @@ export const LOCALSTORAGE_KEYS = {
   ALLOCATION_FILTERS: 'allocation-filters-isc2',
   CHECKOUT_BILLING_ADDRESS: 'checkout-billing-address-isc2',
   ALLOCATION_DETAIL_REFS: 'allocation-detail-refs-isc2',
+  ACTIVE_RESERVATION_ID: 'active-reservation-id-isc2',
 };

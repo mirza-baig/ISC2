@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { useCart, useLineItems, useMiniCartFields } from 'providers/index';
 import { CartSummaryPrices } from 'ui/index';
+import ReservationTimer from 'components/Reservation/ReservationTimer';
 
 export default function MiniCartSummary() {
   const router = useRouter();
@@ -31,6 +32,8 @@ export default function MiniCartSummary() {
 
   return (
     <footer className="py-5 px-4 w-full flex flex-col justify-center space-y-3 shadow-mini-cart-footer">
+      <ReservationTimer variant="minicart" />
+
       <CartSummaryPrices labels={labels} showTaxes={true} />
 
       <button

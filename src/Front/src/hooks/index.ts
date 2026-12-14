@@ -78,6 +78,10 @@ export { default as useAcceptAllocation } from './allocations/useAcceptAllocatio
 export { default as useAcceptOilAllocation } from './allocations/useAcceptOilAllocation';
 export { default as useAcceptTermsAndConditions } from './allocations/useAcceptTermsAndConditions';
 
+// RESERVATION
+export { default as useReservationSession } from './reservation/useReservationSession';
+export { default as useExamReservation } from './reservation/useExamReservation';
+
 // CHECKOUT
 export { default as useGetPaymentIntent } from './checkout/useGetPaymentIntent';
 export { default as useConfirmPayment } from './checkout/useConfirmPayment';

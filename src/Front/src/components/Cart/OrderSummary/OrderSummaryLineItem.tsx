@@ -17,6 +17,7 @@ import {
 import { useCart, useLineItems } from 'providers/index';
 import { useB2BCartAccess, useRemoveFromCart } from 'hooks/index';
 import { TrashIcon } from 'icons/index';
+import ScheduledExamDetails from 'components/Reservation/ScheduledExamDetails';
 
 export namespace OrderSummaryLineItem {
   export type Props = {
@@ -257,6 +258,8 @@ export const OrderSummaryLineItem = ({
       {isRemovingFromCart && <LineItemLoadingIndicator />}
 
       {LineItemContent}
+
+      {!orderDetailsMode && <ScheduledExamDetails sku={lineItem.variant?.sku} className="mt-2" />}
 
       {isNotAvailable && !orderDetailsMode && (
         <div className="flex justify-between items-center mt-2">

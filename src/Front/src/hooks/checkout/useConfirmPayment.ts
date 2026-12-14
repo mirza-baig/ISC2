@@ -222,6 +222,7 @@ export default function useConfirmPayment() {
         }
 
         localStorage.setItem(LOCALSTORAGE_KEYS.ORDER_NUMBER, order.orderNumber);
+        localStorage.removeItem(LOCALSTORAGE_KEYS.ACTIVE_RESERVATION_ID);
         return {
           redirectURL: withRedirectStatus(baseRedirectUrl, 'succeeded'),
           status: 'succeeded',
