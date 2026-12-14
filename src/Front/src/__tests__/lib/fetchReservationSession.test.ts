@@ -39,8 +39,16 @@ describe('fetchReservationSession', () => {
     jest.restoreAllMocks();
   });
 
-  it('never reports a record when no scenario is configured', async () => {
-    await expect(fetchReservationSession('unset')).rejects.toThrow('not configured');
+  it('uses the received scenario when none is configured', async () => {
+    process.env.NEXT_PUBLIC_RESERVATION_MOCK_SKU = 'EXAM-CISSP';
+
+    await expect(fetchReservationSession('unset')).resolves.toEqual({ status: 'pending' });
+    jest.advanceTimersByTime(5_000);
+
+    await expect(fetchReservationSession('unset')).resolves.toMatchObject({
+      status: 'received',
+      holdExpiresAt: '2026-12-14T12:30:05.000Z',
+    });
   });
 
   it('reports the record and its hold after a short wait in the received scenario', async () => {
