@@ -1,4 +1,5 @@
 import type { OrderProduct, PrintableOrder, TypedMoney } from 'types/index';
+import { CART_TYPE_CPQ } from 'constants/cart';
 
 type ShopperOrganizationRef = {
   id: string;
@@ -80,13 +81,20 @@ export const normalizePrintableOrder = (order: RawPrintableOrder): PrintableOrde
   })),
 });
 
+// ITDEV-1453: whoever pays a CPQ cart that Sales built keeps the order in their own (Myself)
+// history, even though the Salesforce copy carries the account and buyer. cartType is only
+// fetched while the CAD_Currency flag is on (useGetAllOrders), so with the flag off this is false.
+export const isCpqOrder = (order: PrintableOrder): boolean =>
+  order.cartType?.trim().toUpperCase() === CART_TYPE_CPQ;
+
 export const isOrganizationOrder = (order: PrintableOrder): boolean =>
-  hasText(order.accountId) ||
-  hasText(order.accountName) ||
-  hasText(order.buyerId) ||
-  hasText(order.buyerFullName) ||
-  hasText(order.poNumber) ||
-  hasText(order.customerOrderReference);
+  !isCpqOrder(order) &&
+  (hasText(order.accountId) ||
+    hasText(order.accountName) ||
+    hasText(order.buyerId) ||
+    hasText(order.buyerFullName) ||
+    hasText(order.poNumber) ||
+    hasText(order.customerOrderReference));
 
 const matchesSelectedOrganization = (
   order: PrintableOrder,
@@ -291,7 +299,7 @@ export const filterOrdersForShopperContext = (
   if (hasAccountTaggedOrder(orders)) {
     return orders.filter(
       (order) =>
-        matchesSelectedOrganization(order, selectedOrganization) ||
+        (!isCpqOrder(order) && matchesSelectedOrganization(order, selectedOrganization)) ||
         (!hasText(order.accountId) && !hasText(order.accountName) && isOrganizationOrder(order))
     );
   }

@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { setAPIRouteHeaders } from 'utils/index';
+import { setAPIRouteHeaders, validateApiRequest } from 'utils/index';
 
 interface EnrollmentValidationRequest {
   productKey: string;
@@ -19,6 +19,9 @@ export default async function validateEnrollmentAccess(req: NextApiRequest, res:
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+
+  const identity = await validateApiRequest(req, res);
+  if (!identity) return;
 
   try {
     const products = req.body as EnrollmentValidationRequest[];

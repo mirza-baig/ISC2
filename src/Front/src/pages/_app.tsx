@@ -33,7 +33,6 @@ const openSans = Open_Sans({
 function App({ Component, pageProps: { session, ...pageProps } }: AppProps<SitecorePageProps>) {
   const { dictionary, ...rest } = pageProps;
 
-  // Lazy initializer: `useRef(new QueryClient())` built (and discarded) a new client every render.
   const [queryClient] = useState(createQueryClient);
 
   // Load global CSS

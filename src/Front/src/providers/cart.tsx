@@ -132,10 +132,6 @@ const CartProvider: React.FC<CartProviderProps> = ({ id, children, overrideWithC
           return;
         }
 
-        // A currency the shopper picked in the selector sticks on an empty cart. This fetch runs
-        // on every page load, so resetting here reverted the pick on each navigation. Only
-        // currencies that were derived (inherited from a cart, geolocation) get the
-        // country-derived reset below.
         if (isCurrencyManualOverride) {
           return;
         }

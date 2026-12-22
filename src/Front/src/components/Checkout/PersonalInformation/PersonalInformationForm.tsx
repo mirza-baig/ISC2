@@ -25,6 +25,9 @@ import { ANALYTICS_EVENTS } from 'constants/index';
 import { formatAnalyticsCouponCodes } from 'utils/analytics';
 import { isPostalCodeRequiredForCountry } from 'utils/cart';
 import BusinessPurchaseInformation from './BusinessPurchaseInformation';
+import { getRequiredFieldMessages } from './requiredFieldMessages';
+
+const REQUIRED_FIELDS_FORM_ERROR = 'Please complete the required fields highlighted below.';
 
 const FORM_CONDITIONS: FieldConditions<PersonalInformation> = {
   mailingAddress: (getValues) => {
@@ -341,8 +344,9 @@ export default function PersonalInformationForm({ initialData, onStepComplete }:
     }
 
     setErrorFocusTarget(null);
+    const requiredMessages = getRequiredFieldMessages(errors, stepOneLabels);
     setFormError(
-      stepOneLabels.requiredErrorMessage ?? 'Please complete the required fields highlighted below.'
+      requiredMessages.length ? requiredMessages.join('\n') : REQUIRED_FIELDS_FORM_ERROR
     );
   };
 
@@ -360,7 +364,7 @@ export default function PersonalInformationForm({ initialData, onStepComplete }:
         {formError && (
           <div
             role="alert"
-            className="rounded-md border border-red-30 bg-red-5 text-red-70 body-s px-4 py-3"
+            className="rounded-md border border-red-30 bg-red-5 text-red-70 body-s px-4 py-3 whitespace-pre-line"
           >
             {formError}
           </div>

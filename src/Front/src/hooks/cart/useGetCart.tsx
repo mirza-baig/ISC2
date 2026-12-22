@@ -95,10 +95,6 @@ export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPa
           shopperContext,
         })
       );
-
-      // A cart looked up without its id (first visit) is cached under the shopper-context key, but
-      // onSuccess below stores the id and every reader then asks for [ACTIVE_CART, cart.id] — an
-      // empty entry, so the same cart was fetched a second time. Seed that entry first.
       if (cart?.id && cart.id !== cacheId) {
         queryClient.setQueryData([QUERY_KEYS.ACTIVE_CART, cart.id], cart);
       }
@@ -112,10 +108,6 @@ export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPa
     enabled: enabled && !isGettingUser,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
-    // With mount/focus refetches off, staleTime only matters when the key changes: react-query
-    // re-fetches a new key whose cached cart is stale, and at 0 even a cart written a moment ago
-    // (the seed above, or useAddToCart's setQueryData after creating a cart) counts as stale.
-    // Invalidation still refetches immediately, regardless of staleTime.
     staleTime: CART_KEY_CHANGE_STALE_TIME_MS,
   });
 

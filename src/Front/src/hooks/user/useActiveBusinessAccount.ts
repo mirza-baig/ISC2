@@ -18,9 +18,9 @@ import {
   type AuthorizedBuyerAccount,
   type AuthorizedBuyerResponse,
 } from 'lib/authorizedBuyer';
-import { accountDataQueryOptions } from 'lib/accountData';
 
 import useLoggedUser from '../useLoggedUser';
+import { accountDataQueryOptions } from 'lib/accountData';
 
 type ActiveBusinessAccount = {
   account?: AuthorizedBuyerAccount;
@@ -80,9 +80,6 @@ export default function useActiveBusinessAccount(): ActiveBusinessAccount {
 
   const { data, refetch } = useQuery<AuthorizedBuyerResponse>({
     queryKey: [QUERY_KEYS.AUTHORIZED_BUYER_ACCOUNTS, externalID, email],
-    // Balances must be live, so this always goes to Salesforce (`staleTime: 0` below and here) —
-    // but through the shared account-data query: a request already in flight (e.g. useLoggedUser's
-    // preload) is joined instead of duplicated, and the fresh payload updates every other reader.
     queryFn: () =>
       getAuthorizedBuyerAccounts(externalID!, () =>
         queryClient.fetchQuery({ ...accountDataQueryOptions(externalID), staleTime: 0 })

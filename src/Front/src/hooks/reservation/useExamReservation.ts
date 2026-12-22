@@ -13,10 +13,6 @@ const DETAILS_STALE_TIME_MS = 60 * 1000;
 
 const getServerSnapshot = () => null;
 
-/**
- * The exam the customer scheduled with Pearson VUE and how long its seat is held. Nothing is
- * returned once the hold has ended.
- */
 export default function useExamReservation() {
   const reservationId = useSyncExternalStore(
     subscribeToActiveReservationId,

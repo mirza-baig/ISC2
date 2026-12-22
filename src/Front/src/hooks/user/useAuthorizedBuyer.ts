@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { useShopperContext } from 'providers/index';
-import { accountDataQueryOptions } from 'lib/accountData';
 import {
   findAccountOwnerEmail,
   isAuthorizedBuyer as matchAuthorizedBuyer,
@@ -13,6 +12,7 @@ import {
 } from 'lib/authorizedBuyer';
 
 import useLoggedUser from '../useLoggedUser';
+import { accountDataQueryOptions } from 'lib/accountData';
 
 type AccountDataResponse = {
   data?: {

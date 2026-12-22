@@ -81,13 +81,10 @@ const UserSessionProvider: React.FC<UserSessionProviderProps> = ({ children }) =
   // A CAD value already in storage (from when the flag was on) reads as USD while CAD_Currency is
   // off. Storage itself is left alone, so re-enabling the flag restores the shopper's choice.
   const currencyCode = toEnabledCurrency(storedCurrencyCode, isCadEnabled);
-  // Set when the shopper picks a currency themselves (logged in or not). A picked currency is kept
-  // over the derived ones (geolocation, country reset on an empty cart) for the rest of the
-  // session; logout clears it.
+  // Used if the user bypasses currency automatically set by geolocation
   const [isCurrencyManualOverride, setIsCurrencyManualOverride] = useLocalStorage<boolean>(
     LOCALSTORAGE_KEYS.CURRENCY_OVERRIDE
   );
-  // Read when an async geolocation lookup resolves, so a pick made while it was in flight wins.
   const isCurrencyManualOverrideRef = useRef(isCurrencyManualOverride);
   isCurrencyManualOverrideRef.current = isCurrencyManualOverride;
   // Used when admin user provides consent on the allocation tab in dashboard
@@ -137,9 +134,6 @@ const UserSessionProvider: React.FC<UserSessionProviderProps> = ({ children }) =
   }, [isCadEnabled]);
 
   useEffect(() => {
-    // A picked currency needs nothing derived once the shopper has a country. Without one (an
-    // anonymous shopper who picked before geolocation finished) the lookups below still run for
-    // the country, which the cart lookup needs; getLocationFromBrowser leaves the currency alone.
     if (isCurrencyManualOverride && userCountry) {
       return;
     }

@@ -9,7 +9,6 @@ import { useLayout } from 'providers/index';
 import LocationDetector from './LocationDetector';
 import { LocationContext } from 'providers/userLocation';
 import { getPublicAlgoliaCredentials } from 'lib/algolia/credentials';
-import { browseViaProxy } from 'lib/algoliaBrowse';
 
 interface ChapterFinderProps {
   fields: Fields;
@@ -65,9 +64,13 @@ const ChapterFinder = ({
           });
 
         if (isBrowse) {
-          return browseViaProxy(requests, () => base.search(...args)) as ReturnType<
-            typeof base.search
-          >;
+          return fetch('/api/algolia/browse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requests }),
+          })
+            .then((response) => (response.ok ? response.json() : base.search(...args)))
+            .catch(() => base.search(...args)) as ReturnType<typeof base.search>;
         }
 
         return base.search(...args);

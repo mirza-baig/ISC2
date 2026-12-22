@@ -34,6 +34,7 @@ const ROW_MODEL_ATTRIBUTES = [
   'endTime',
   'timeZone',
   'timeZoneIana',
+  'excludeFromOpportunity',
 ];
 
 type RowModelHit = SessionScheduleFields & {
@@ -45,6 +46,7 @@ type RowModelHit = SessionScheduleFields & {
   endTime?: string;
   region?: { key?: string };
   modality?: { key?: string };
+  excludeFromOpportunity?: boolean;
 };
 
 export interface B2BListingRowModel {
@@ -56,6 +58,9 @@ export interface B2BListingRowModel {
   addedOptionRows: number;
   /** Bare `product-bundle` rows hidden because a generated row already represents them. */
   hiddenBundleRows: number;
+  /** Not-yet-started rows hidden because the product is excluded from opportunity. Counted before
+   *  the other rules so a row is never subtracted twice. */
+  hiddenExcludedFromOpportunity: number;
   /** The bundle SKUs those hidden rows belong to — applied as a row filter by the caller. */
   suppressedBundleSkus: Set<string>;
 }
@@ -143,7 +148,11 @@ export const useB2BListingRowModel = ({
     // Rows the listing keeps, in the same order the row filters apply them: a started session is
     // already gone (counted separately, off the `startDate` facet), then the invalid-session rule,
     // and only what survives both can carry purchase options.
-    const live = records.filter((record) => !hasSessionStarted(record));
+    const notStarted = records.filter((record) => !hasSessionStarted(record));
+    const hiddenExcludedFromOpportunity = notStarted.filter(
+      (record) => record.excludeFromOpportunity === true
+    ).length;
+    const live = notStarted.filter((record) => record.excludeFromOpportunity !== true);
     const invalidOilSessions = live.filter((record) => isInvalidOilSession(record));
     const expandable = live.filter((record) => !isInvalidOilSession(record));
 
@@ -164,6 +173,7 @@ export const useB2BListingRowModel = ({
       hiddenInvalidOilSessions: invalidOilSessions.length,
       addedOptionRows,
       hiddenBundleRows,
+      hiddenExcludedFromOpportunity,
       suppressedBundleSkus,
     };
   }, [enabled, bundles, records]);

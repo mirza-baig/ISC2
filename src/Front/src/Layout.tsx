@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/next-script-for-ga, @next/next/no-sync-scripts */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Head from 'next/head';
 import { ComponentRendering, Field, Placeholder } from '@sitecore-jss/sitecore-jss-nextjs';
@@ -85,6 +85,24 @@ const Layout = ({ layoutData, headLinks }: LayoutPropsExtended): JSX.Element => 
   const userFlag = getUserFlag(session);
   const hasTrackedPage = useRef({});
   const hasTrackedUserInfo = useRef({});
+  const [analyticsUserId, setAnalyticsUserId] = useState<string>();
+
+  useEffect(() => {
+    let active = true;
+
+    fetch('/api/analytics/user-id', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { user_id?: string | null } | null) => {
+        if (active && data?.user_id) {
+          setAnalyticsUserId(data.user_id);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (layoutData.sitecore.route?.displayName) {
@@ -127,6 +145,7 @@ const Layout = ({ layoutData, headLinks }: LayoutPropsExtended): JSX.Element => 
           currency: currencyCode,
           country: userCountry,
           login_status: isUserLoggedIn ? LOGIN_STATUS.LOGGED_IN : LOGIN_STATUS.LOGGED_OUT,
+          ...(analyticsUserId && { user_id: analyticsUserId }),
           ...(userFlag !== USER_ROLES.GUEST && { user_type: userFlag }),
           ...(isUserLoggedIn &&
             (isB2BAdminUser
@@ -158,6 +177,7 @@ const Layout = ({ layoutData, headLinks }: LayoutPropsExtended): JSX.Element => 
     isB2BAdminUser,
     isGettingUser,
     isSessionLoading,
+    analyticsUserId,
   ]);
 
   useEffect(() => {

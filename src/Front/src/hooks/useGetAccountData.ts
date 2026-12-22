@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { accountDataQueryOptions } from 'lib/accountData';
 import useLoggedUser from './useLoggedUser';
+import { accountDataQueryOptions } from 'lib/accountData';
 
 interface CommunicationPreferences {
   certificationResources: boolean;
@@ -36,8 +36,6 @@ interface AccountData {
 export default function useGetAccountData() {
   const { externalID } = useLoggedUser();
 
-  // Shared with every other account-data reader (see lib/accountData). This used to keep
-  // react-query's defaults, so it re-requested on every banner mount and every tab focus.
   return useQuery<AccountData>({
     ...accountDataQueryOptions<AccountData>(externalID),
     enabled: !!externalID,

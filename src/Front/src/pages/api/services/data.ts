@@ -46,7 +46,12 @@ const data = async (req: NextApiRequest, res: NextApiResponse): Promise<void> =>
   const refreshToken = headers[REFRESH_TOKEN];
   const apimSubscriptionKey = process.env.APIM_SUBSCRIPTION_KEY;
 
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET,
+    // Must match the sessionToken cookie name set in [...nextauth].js
+    secureCookie: process.env.NODE_ENV === 'production',
+  });
   const salesforceAccessToken = token?.accessToken as string | undefined;
 
   if (!process.env.SERVICE_LAYER_ENDPOINT) {

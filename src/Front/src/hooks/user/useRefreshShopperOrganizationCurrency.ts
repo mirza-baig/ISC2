@@ -10,9 +10,9 @@ import {
   resolveAccountCurrency,
   type AuthorizedBuyerAccount,
 } from 'lib/authorizedBuyer';
-import { accountDataQueryOptions } from 'lib/accountData';
 
 import useLoggedUser from '../useLoggedUser';
+import { accountDataQueryOptions } from 'lib/accountData';
 
 type AccountDataPayload = {
   data?: { salesforceGetAccountData?: { accountContactRelations?: unknown } | null } | null;
@@ -27,8 +27,6 @@ export default function useRefreshShopperOrganizationCurrency() {
   const organization = shopperContext?.organization;
   const isOrganizationSession = shopperContext?.type === 'organization' && Boolean(organization);
 
-  // Reads the shared account-data query (see lib/accountData) instead of requesting it again on
-  // every shopper-context modal open; an account's currency changes far less often than that.
   const { data: accounts } = useQuery<AccountDataPayload, Error, AuthorizedBuyerAccount[]>({
     ...accountDataQueryOptions<AccountDataPayload>(externalID),
     enabled: isB2BFlowEnabled && isOrganizationSession && Boolean(externalID) && Boolean(email),

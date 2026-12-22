@@ -408,7 +408,6 @@ import { buildDefaultFilterGroups } from './searchFilterGroups';
 import FeatureFlagConfigure from './FeatureFlagConfigure';
 import { SEARCH_SETTINGS_QUERY } from 'queries/index';
 import { createPublicSearchClient } from 'lib/algolia/credentials';
-import { browseViaProxy } from 'lib/algoliaBrowse';
 
 type SearchWrapperProps = ComponentProps & {
   rendering: ComponentRendering | RouteData;
@@ -797,6 +796,7 @@ const SearchWrapper = ({ fields, rendering, layoutFields }: SearchWrapperProps) 
         endTime?: string;
         modality?: { key?: string };
         region?: { key?: string };
+        excludeFromOpportunity?: boolean;
       };
       // An online instructor-led session with no region, or no real scheduled date at all, is not
       // sellable from the listing, so it is hidden here rather than shown as a row that cannot be
@@ -804,7 +804,11 @@ const SearchWrapper = ({ fields, rendering, layoutFields }: SearchWrapperProps) 
       // rule, not instead of it — a row has to clear both. The header total subtracts these too; see
       // `useB2BListingRowModel`, which counts them only among not-yet-started sessions so the two
       // rules never subtract the same row twice.
-      return !hasSessionStarted(record) && !isInvalidOilSession(record);
+      return (
+        !hasSessionStarted(record) &&
+        !isInvalidOilSession(record) &&
+        record.excludeFromOpportunity !== true
+      );
     };
   }, [isB2BListing]);
 
@@ -964,7 +968,13 @@ const SearchWrapper = ({ fields, rendering, layoutFields }: SearchWrapperProps) 
           });
 
         if (isBrowse) {
-          return browseViaProxy(requests, () => baseSearchClient.search(...args)) as ReturnType<
+          return fetch('/api/algolia/browse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requests }),
+          })
+            .then((response) => (response.ok ? response.json() : baseSearchClient.search(...args)))
+            .catch(() => baseSearchClient.search(...args)) as ReturnType<
             AlgoliaSearchClient['search']
           >;
         }

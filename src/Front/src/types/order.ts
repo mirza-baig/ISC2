@@ -75,6 +75,8 @@ export type PrintableOrder = {
   poNumber?: string;
   customerOrderReference?: string;
   orderNumber?: string;
+  /** 'CPQ' for a cart Sales built in Salesforce CPQ; sent on commercetools orders only. */
+  cartType?: string;
   organization?: string;
   buyer?: string;
   orderReferenceNumber?: string;

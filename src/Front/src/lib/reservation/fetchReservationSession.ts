@@ -95,15 +95,6 @@ const getMockSession = async (
 // the "not configured" check back, before this reaches production.
 const MOCK_DEFAULT_SCENARIO = 'received';
 
-/**
- * The only place that knows where the reservation comes from.
- *
- * TODO(ITDEV-1125): the service layer has no reservation operation yet. Replace the body with the
- * real request and map its response to ReservationSession. Until then it returns mock data:
- * NEXT_PUBLIC_RESERVATION_MOCK_SCENARIO picks "received" (the default) or "delayed",
- * NEXT_PUBLIC_RESERVATION_MOCK_HOLD_MINUTES shortens the hold (default 30), and
- * NEXT_PUBLIC_RESERVATION_MOCK_SKU picks the exam it schedules (by default, the exam in the cart).
- */
 export const fetchReservationSession = async (
   reservationId: string
 ): Promise<ReservationSession> => {

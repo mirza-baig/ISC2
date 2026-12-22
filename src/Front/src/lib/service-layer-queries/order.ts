@@ -49,6 +49,8 @@ query Order($orderNumber: String, $locale: Locale, $externalId: String!, $email:
 
 type GetAllOrdersQueryParams = {
   includeB2BFields: boolean;
+  // ITDEV-1453: only asked for while the CAD_Currency flag is on.
+  includeCartType?: boolean;
 };
 
 const B2B_ORDER_FIELDS = `
@@ -59,7 +61,13 @@ const B2B_ORDER_FIELDS = `
       poNumber
       customerOrderReference`;
 
-export const GET_ALL_ORDERS = ({ includeB2BFields }: GetAllOrdersQueryParams) => `
+const CART_TYPE_FIELD = `
+      cartType`;
+
+export const GET_ALL_ORDERS = ({
+  includeB2BFields,
+  includeCartType = false,
+}: GetAllOrdersQueryParams) => `
   query SalesforceGetOrders($externalId: String!, $email: String!) {
     salesforceGetOrders(externalId: $externalId, email: $email) {
       orderId
@@ -67,7 +75,9 @@ export const GET_ALL_ORDERS = ({ includeB2BFields }: GetAllOrdersQueryParams) =>
       orderDate
       orderStatus
       paymentType
-      orderReferenceNumber${includeB2BFields ? B2B_ORDER_FIELDS : ''}
+      orderReferenceNumber${includeB2BFields ? B2B_ORDER_FIELDS : ''}${
+  includeCartType ? CART_TYPE_FIELD : ''
+}
       orderTotal {
         centAmount
         currencyCode

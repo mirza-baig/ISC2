@@ -23,6 +23,7 @@ const BUNDLE_ATTRIBUTES = [
   'description',
   'moreInfo',
   'productMessage',
+  'excludeFromOpportunity',
 ];
 
 /**
@@ -80,7 +81,7 @@ export const useB2BPurchaseOptionBundles = ({
           setBundles(
             hits.reduce<B2BBundleMap>((acc, hit) => {
               const sku = hit.sku ?? hit.objectID;
-              if (sku) {
+              if (sku && hit.excludeFromOpportunity !== true) {
                 acc[sku] = hit;
               }
               return acc;

@@ -351,3 +351,79 @@ describe('normalizePrintableOrder', () => {
     expect(normalizePrintableOrder(commercetoolsOrder).orderTotal.fractionDigits).toBe(0);
   });
 });
+
+describe('CPQ orders (ITDEV-1453)', () => {
+  const ctNumber = '142026120484740455';
+  const cad = (centAmount: number): TypedMoney => ({ ...usd(centAmount), currencyCode: 'CAD' });
+  const products = [
+    { productItemName: 'CSSLP - 2X EXAM', productItemPrice: cad(109964), productQuantity: 1 },
+  ];
+
+  // Shapes as returned for htest11.30.26.2.dev in DEVe: the commercetools order plus the
+  // Salesforce copy Mule sends under the Salesforce order number.
+  const commercetoolsCpq = normalizePrintableOrder({
+    ...order({ orderId: ctNumber, orderNumber: ctNumber, origin: 'Commercetools', products }),
+    cartType: 'CPQ',
+  });
+  const salesforceCopy = normalizePrintableOrder({
+    ...order({ orderId: '00030054', orderNumber: '00030054', origin: 'Salesforce', products }),
+    orderReferenceNumber: ctNumber,
+    customerOrderReference: ctNumber,
+    organization: 'htest Canada B2B',
+    buyer: 'htest Canada B2B',
+    buyerEmail: 'htest11.30.26.2.dev@iscqa.testinator.com',
+    buyerContactId: '003jI000001AKRVQA4',
+  });
+  const orgOrder = order({
+    orderId: 'org-a',
+    accountId: 'acct-500',
+    accountName: 'htest Canada B2B',
+  });
+
+  it('is not an organization order even when buyer and account fields are present', () => {
+    expect(
+      isOrganizationOrder(
+        order({ cartType: 'CPQ', accountName: 'htest Canada B2B', buyerId: '003jI000001AKRVQA4' })
+      )
+    ).toBe(false);
+    expect(
+      isOrganizationOrder(order({ cartType: 'cpq ', buyerFullName: 'htest Canada B2B' }))
+    ).toBe(false);
+  });
+
+  it('shows the paid CPQ order under Myself after the Salesforce copy is collapsed', () => {
+    const collapsed = collapseSalesforceOrderShells([salesforceCopy, commercetoolsCpq]);
+
+    expect(collapsed.map(({ orderId }) => orderId)).toEqual([ctNumber]);
+    expect(filterOrdersForShopperContext(collapsed, myself).map(({ orderId }) => orderId)).toEqual([
+      ctNumber,
+    ]);
+  });
+
+  it('keeps the CPQ order out of the organization view, even for the same account name', () => {
+    const collapsed = collapseSalesforceOrderShells([salesforceCopy, commercetoolsCpq, orgOrder]);
+    const cpqWithAccount = { ...collapsed[0], accountName: 'htest Canada B2B' };
+
+    expect(
+      filterOrdersForShopperContext(
+        [cpqWithAccount, orgOrder],
+        organization('acct-500', 'htest Canada B2B')
+      ).map(({ orderId }) => orderId)
+    ).toEqual(['org-a']);
+    expect(
+      filterOrdersForShopperContext([cpqWithAccount, orgOrder], {
+        type: 'organization',
+        organization: null,
+      }).map(({ orderId }) => orderId)
+    ).toEqual(['org-a']);
+  });
+
+  it('still files a non-CPQ order with the same Salesforce fields under the organization', () => {
+    const collapsed = collapseSalesforceOrderShells([
+      salesforceCopy,
+      { ...commercetoolsCpq, cartType: undefined },
+    ]);
+
+    expect(filterOrdersForShopperContext(collapsed, myself)).toEqual([]);
+  });
+});

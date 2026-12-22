@@ -310,7 +310,10 @@ const SearchResults = ({
     }
 
     const rowDelta = rowModel
-      ? rowModel.addedOptionRows - rowModel.hiddenInvalidOilSessions - rowModel.hiddenBundleRows
+      ? rowModel.addedOptionRows -
+        rowModel.hiddenInvalidOilSessions -
+        rowModel.hiddenBundleRows -
+        rowModel.hiddenExcludedFromOpportunity
       : 0;
 
     return Math.max(searchResultsCount - pastSessionCount + rowDelta, 0);

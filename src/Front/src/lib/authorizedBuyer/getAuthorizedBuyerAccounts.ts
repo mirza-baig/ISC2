@@ -7,7 +7,6 @@ type AccountDataPayload = {
   data?: { salesforceGetAccountData?: { accountContactRelations?: unknown } | null } | null;
 };
 
-/** Loads the raw getAccountData payload; rejects when it cannot. */
 export type AccountDataLoader = () => Promise<unknown>;
 
 const fetchLiveAuthorizedBuyerAccounts = async (
@@ -30,11 +29,6 @@ const fetchLiveAuthorizedBuyerAccounts = async (
   }
 };
 
-/**
- * Never rejects: any failure resolves to no accounts. Pass `loadAccountData` to read the payload
- * through the shared react-query account-data query (see lib/accountData) instead of a request of
- * its own.
- */
 export const getAuthorizedBuyerAccounts = async (
   buyerId: string,
   loadAccountData: AccountDataLoader = fetchAccountData

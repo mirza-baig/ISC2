@@ -60,6 +60,7 @@ export interface B2BBundleRecord {
   description?: string;
   moreInfo?: string;
   productMessage?: string;
+  excludeFromOpportunity?: boolean;
 }
 
 /** sku → bundle record, for every `product-bundle` in the index (103 of them, so this is small and

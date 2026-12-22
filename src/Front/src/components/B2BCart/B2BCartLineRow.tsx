@@ -71,7 +71,7 @@ const B2BCartLineRow = ({
   thumbnailSrc,
   productLinkUrl,
 }: B2BCartLineRowProps): JSX.Element => {
-  const [qty, setQty] = useState(item.quantity);
+  const [qty, setQty] = useState<number | ''>(item.quantity);
   // Private classes are deferred to a later phase (bug sweep 2026-08-19) — commented out along with
   // the questions block below so they can be restored by uncommenting when the feature ships.
   // const { draft, setDraft, areAnswersDirty, openAddressModal } = useB2BPrivateClassDraft(
@@ -88,8 +88,10 @@ const B2BCartLineRow = ({
     setQty(item.quantity);
   }, [item.quantity]);
 
+  const commitQuantity = (value: number) => (clampQuantity ? clampQuantity(value) : value);
+
   // const isDirty = areAnswersDirty || (canEditQuantity && qty !== item.quantity);
-  const isDirty = canEditQuantity && qty !== item.quantity;
+  const isDirty = canEditQuantity && qty !== '' && commitQuantity(qty) !== item.quantity;
 
   // Private classes are deferred (bug sweep 2026-08-19): `isPrivate` is always false at every call
   // site today, so this always resolves true; the real check is commented out below.
@@ -102,10 +104,8 @@ const B2BCartLineRow = ({
   //     qty >= 1 &&
   //     (draft.locationMode !== 'at-location' || draft.eventAddress.trim() !== ''));
 
-  const commitQuantity = (value: number) => (clampQuantity ? clampQuantity(value) : value);
-
   const handleUpdate = () => {
-    onUpdate(item, commitQuantity(qty));
+    onUpdate(item, qty === '' ? item.quantity : commitQuantity(qty));
     // onCommitAnswers(draft);
   };
 
@@ -145,7 +145,11 @@ const B2BCartLineRow = ({
       min={1}
       max={maxQuantity ?? undefined}
       value={qty}
-      onChange={(e) => setQty(commitQuantity(parseInt(e.target.value, 10) || 1))}
+      onChange={(e) => {
+        const parsed = parseInt(e.target.value, 10);
+        setQty(Number.isNaN(parsed) ? '' : parsed);
+      }}
+      onBlur={() => setQty(qty === '' ? item.quantity : commitQuantity(qty))}
       aria-label={`${quantityLabel} for ${displayName}`}
       className="w-[52px] rounded border border-gray-50 p-1 text-center text-sm"
     />
