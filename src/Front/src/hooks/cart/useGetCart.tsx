@@ -12,6 +12,7 @@ import {
 } from 'utils/index';
 
 import useLoggedUser from 'hooks/useLoggedUser';
+import useSession from 'hooks/useSession';
 import { useUserSession, useShopperContext } from 'providers/index';
 
 import { fetchActiveCart } from './fetchActiveCart';
@@ -57,6 +58,7 @@ const formatPayload = ({
 const CART_KEY_CHANGE_STALE_TIME_MS = 30 * 1000;
 
 export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPayload) {
+  const { isSessionLoading } = useSession();
   const { externalID, email, isGettingUser } = useLoggedUser();
   const { userCountry } = useUserSession();
   const { shopperContext: selection } = useShopperContext();
@@ -105,7 +107,7 @@ export default function useGetCart({ enabled, onSuccess, ...payload }: GetCartPa
 
       return cart;
     },
-    enabled: enabled && !isGettingUser,
+    enabled: enabled && !isSessionLoading && !isGettingUser,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
     staleTime: CART_KEY_CHANGE_STALE_TIME_MS,
